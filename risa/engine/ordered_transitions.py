@@ -52,6 +52,12 @@ class OrderedTransitionReplay:
         self.checkpoint_bytes = 0
         self.replayed_events = 0
 
+    def _scope(self, entity: str) -> str:
+        return entity
+
+    def _initial_for(self, scope: str):
+        return self._initial
+
     def submit(self, record: TransitionRecord) -> bool:
         previous = self._records.get(record.event_id)
         if previous is not None:
@@ -61,20 +67,22 @@ class OrderedTransitionReplay:
                 raise ValueError(f'conflicting revision for {record.event_id}')
         if record.rule_id not in self._world.structural_primitives:
             raise ValueError(f'unknown transition rule {record.rule_id}')
+        scope = self._scope(record.entity)
         key = record.position, record.event_id
         if previous is not None:
-            old_keys = self._by_entity[previous.entity]
+            old_scope = self._scope(previous.entity)
+            old_keys = self._by_entity[old_scope]
             old_keys.remove((previous.position, previous.event_id))
             if not old_keys:
-                del self._by_entity[previous.entity]
-            self._discard(previous.entity)
-        keys = self._by_entity.setdefault(record.entity, [])
+                del self._by_entity[old_scope]
+            self._discard(old_scope)
+        keys = self._by_entity.setdefault(scope, [])
         at_end = not keys or keys[-1] < key
-        checkpoint = self._discard(record.entity)
+        checkpoint = self._discard(scope)
         insort(keys, key)
         self._records[record.event_id] = record
         if at_end and checkpoint is not None:
-            self._retain(record.entity, self._apply(checkpoint, (record,)))
+            self._retain(scope, self._apply(checkpoint, (record,)))
         return True
 
     def entity_state(self, entity: str) -> EntityTransitionState:
@@ -87,9 +95,10 @@ class OrderedTransitionReplay:
                 self._checkpoints.move_to_end(entity)
             return checkpoint[0]
         keys = self._by_entity.get(entity)
+        initial = self._initial_for(entity)
         if not keys:
-            return self._initial
-        result = self._apply(self._initial, (self._records[eid] for _, eid in keys))
+            return initial
+        result = self._apply(initial, (self._records[eid] for _, eid in keys))
         self._retain(entity, result, evict=evict)
         return result
 
@@ -117,9 +126,7 @@ class OrderedTransitionReplay:
         self.checkpoint_bytes -= size
         return result
 
-    def _retain(self, entity, result, *, evict=False):
-        if not self._budget:
-            return
+    def _checkpoint_size(self, entity, result):
         # Charge the full proof rows and shared immutable values conservatively.
         size = 256 + getsizeof(entity) + getsizeof(result)
         for items in (result.states, result.variables, result.evidence):
@@ -128,6 +135,12 @@ class OrderedTransitionReplay:
                 size += getsizeof(item)
                 if isinstance(item, tuple):
                     size += sum(map(getsizeof, item))
+        return size
+
+    def _retain(self, entity, result, *, evict=False):
+        if not self._budget:
+            return
+        size = self._checkpoint_size(entity, result)
         if size > self._budget or (not evict and self.checkpoint_bytes + size > self._budget):
             return
         while self.checkpoint_bytes + size > self._budget:

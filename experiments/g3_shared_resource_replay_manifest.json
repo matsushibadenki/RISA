@@ -1,0 +1,15 @@
+{
+  "worlds": [
+    {"seed": 10103, "entities": 8, "length": 96, "component_size": 2},
+    {"seed": 10223, "entities": 16, "length": 192, "component_size": 4},
+    {"seed": 10331, "entities": 16, "length": 192, "component_size": 16},
+    {"seed": 10453, "entities": 32, "length": 320, "component_size": 4}
+  ],
+  "checkpoint_budget_bytes": 32768,
+  "late_every": 10,
+  "correction_every": 12,
+  "retransmit_every": 9,
+  "rounds": 2,
+  "hash_seeds": [0, 42],
+  "policy": "Freeze paired spend/refill corrections and graph components built via alternating shared energy and stock pools. After every input compare global causal replay and bounded replay of affected components, including rejected decisions and provenance. Save and cold-load at midpoint and end, retain separate budget and traced memory metrics. Require a known correction to change another entity's decision, and take replicated savings on independent small components without claiming a win on a single connected component."
+}

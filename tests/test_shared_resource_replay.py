@@ -1,0 +1,49 @@
+from dataclasses import replace
+
+import pytest
+
+from experiments.shared_resource_replay_evaluation import GlobalReplay, setup
+from risa.engine.ordered_transitions import TransitionRecord
+from risa.engine.shared_resource_replay import SharedResourceReplay
+
+
+def test_transitive_pool_correction_leaves_independent_checkpoint_valid():
+    world, options = setup({'entities': 8, 'component_size': 4})
+    scoped = SharedResourceReplay(world, **options, checkpoint_budget_bytes=32768)
+    full = GlobalReplay(world, **options)
+    drain = TransitionRecord('drain', 'e00', 0, 'drain')
+    events = (drain, TransitionRecord('last', 'e03', 3, 'move-e'),
+              TransitionRecord('first', 'e01', 1, 'move-e'),
+              TransitionRecord('middle', 'e02', 2, 'move-s'),
+              TransitionRecord('independent', 'e04', 1, 'add'))
+    for event in events:
+        assert scoped.submit(event) == full.submit(event)
+        assert scoped.states() == full.states()
+    assert scoped.entity_state('e03').evidence == (('last', 0, False),)
+    insulated = scoped.entity_state('e04')
+    corrected = replace(drain, rule_id='idle', revision=1)
+    assert scoped.submit(corrected) == full.submit(corrected)
+    before = scoped.replayed_events
+    assert scoped.entity_state('e04') == insulated
+    assert scoped.replayed_events == before
+    assert scoped.states() == full.states()
+    assert scoped.entity_state('e03').evidence == (('last', 0, True),)
+    assert not scoped.submit(corrected)
+    assert not scoped.submit(drain)
+    with pytest.raises(ValueError, match='conflicting revision'):
+        scoped.submit(replace(corrected, rule_id='add'))
+
+
+def test_move_between_components_and_restored_bindings_match_global_replay():
+    world, options = setup({'entities': 4, 'component_size': 2})
+    scoped = SharedResourceReplay(world, **options, checkpoint_budget_bytes=32768)
+    full = GlobalReplay(world, **options)
+    event = TransitionRecord('moved', 'e00', 1, 'drain')
+    for record in (event, TransitionRecord('peer', 'e01', 2, 'move-e'),
+                   replace(event, entity='e02', revision=1)):
+        assert scoped.submit(record) == full.submit(record)
+        assert scoped.states() == full.states()
+    saved = scoped.to_dict()
+    restored = SharedResourceReplay.from_dict(world, saved, checkpoint_budget_bytes=32768)
+    assert restored.to_dict() == saved
+    assert restored.states() == full.states()
