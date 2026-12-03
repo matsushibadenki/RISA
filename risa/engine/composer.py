@@ -133,6 +133,8 @@ def compose_to_effect(
     enable_role_induction: bool = True,
     search_diagnostics: dict[str, int] | None = None,
     use_grounding_index: bool = False,
+    *,
+    _searched_actions: set[str] | None = None,
 ) -> CompositionResult:
     """Find a local sequence of adopted transition primitives toward an effect."""
     if search_diagnostics is not None:
@@ -235,6 +237,8 @@ def compose_to_effect(
 
     while queue:
         current_action, available_states, available_variables, primitive_ids, paths, score, depth = queue.popleft()
+        if _searched_actions is not None:
+            _searched_actions.add(current_action)
         _count_search(search_diagnostics, "expanded_nodes")
         for primitive in _adopted_primitives_for_action(
             state,

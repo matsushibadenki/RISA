@@ -44,18 +44,18 @@ def batch(state, session, cases, queries, repeats, supports):
     return outputs
 
 
-def snapshot(directory, observations, state, metrics):
-    timed(metrics, 'save', lambda: save_state(state, directory))
+def snapshot(directory, observations, state, metrics, *, validation_cache=None):
+    timed(metrics, 'save', lambda: save_state(state, directory, validation_cache=validation_cache))
     path = directory / 'observations.json'
     disk_observations = {key: asdict(value) for key, value in observations.items()}
     timed(metrics, 'save_observations',
           lambda: path.write_text(json.dumps(disk_observations, sort_keys=True), encoding='utf-8'))
-    restored = timed(metrics, 'load', lambda: load_state(directory))
+    restored = timed(metrics, 'load', lambda: load_state(directory, validation_cache=validation_cache))
     payload = timed(metrics, 'load_observations', lambda: json.loads(path.read_text(encoding='utf-8')))
     restored_observations = {key: IntermediateObservation(tuple(value['states']), value['complete'])
                              for key, value in payload.items()}
     original = (directory / 'state.json').read_bytes()
-    timed(metrics, 'resave', lambda: save_state(restored, directory))
+    timed(metrics, 'resave', lambda: save_state(restored, directory, validation_cache=validation_cache))
     assert original == (directory / 'state.json').read_bytes() == (directory / 'state.json.bak').read_bytes()
     assert state.to_dict() == restored.to_dict()
     assert restored_observations == observations

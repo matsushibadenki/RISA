@@ -1,0 +1,12 @@
+{
+  "worlds": [
+    {"seed": 5101, "groups": 4, "training_episodes": 16, "changed_groups": 1},
+    {"seed": 5227, "groups": 4, "training_episodes": 16, "changed_groups": 4}
+  ],
+  "query_sweeps": [1, 3, 8],
+  "save_intervals": [1, 3],
+  "windows": 3,
+  "rounds": 3,
+  "hash_seeds": [0, 42],
+  "policy": "Every window atomically changes observations, rule requirements and support membership in the declared action groups. Save and cold-load at the declared cadence. Measure total CPU and wall, planner calls, and isolated traced retained cache bytes. Same planner and input sequence for uncached, global invalidation and dependency invalidation. Adopt scoped invalidation as opt-in only with exactness and a repeatable hot sparse-workload benefit."
+}
