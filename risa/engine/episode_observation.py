@@ -1,5 +1,7 @@
 """Compose against versioned intermediate observations within a fixed world."""
 
+from __future__ import annotations
+
 from collections import OrderedDict
 from collections.abc import Iterable
 from copy import deepcopy
@@ -15,6 +17,21 @@ from risa.engine.composer import compose_to_effect
 class IntermediateObservation:
     states: tuple[str, ...]
     complete: bool = True
+    revision: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.revision is not None and (type(self.revision) is not int or self.revision < 0):
+            raise ValueError('observation revision must be a nonnegative integer or None')
+
+    def to_dict(self) -> dict:
+        payload = dict(states=list(self.states), complete=self.complete)
+        if self.revision is not None:
+            payload['revision'] = self.revision
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload: dict) -> IntermediateObservation:
+        return cls(tuple(payload['states']), payload.get('complete', True), payload.get('revision'))
 
 
 @dataclass(frozen=True)
@@ -93,8 +110,14 @@ class EpisodeObservationSearch:
         self._size = 0
 
     def replace(self, observation_id: str, observation: IntermediateObservation) -> None:
-        if self._observations.get(observation_id) == observation:
+        previous = self._observations.get(observation_id)
+        if previous == observation:
             return
+        if previous is not None and previous.revision is not None:
+            if observation.revision is None or observation.revision < previous.revision:
+                raise ValueError(f'stale observation revision for {observation_id}')
+            if observation.revision == previous.revision:
+                raise ValueError(f'conflicting observation at revision {observation.revision} for {observation_id}')
         evicted = self._cache.pop(observation_id, {})
         self._size -= len(evicted)
         self._result_bytes -= sum(entry[2] for entry in evicted.values())

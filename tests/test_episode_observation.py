@@ -200,3 +200,42 @@ def test_replacement_guard_keeps_incumbent_until_four_observed_uses(monkeypatch)
     search.query('obs', incumbent)
     assert calls[-1] == 'old'
     assert sum(search.cache_accounting[2:]) <= 16384
+
+
+def test_versioned_observation_rejects_delayed_and_conflicting_updates_after_reload(tmp_path):
+    import pytest
+
+    from experiments.observation_correction_evaluation import snapshot
+    from risa.core.models import StructuralPrimitive
+
+    state = RisaState()
+    rule = StructuralPrimitive(id='finish', relation_type='transition', role_signature='finish',
+                               input_conditions={'process:finish'}, input_state_conditions={'state:ticket_b'},
+                               output_states={'done'}, adopted=True)
+    state.structural_primitives[rule.id] = rule
+    query = EpisodeCompositionQuery('finish', 'done', 'a', 'b', (), ())
+    previous = IntermediateObservation(('ticket_a',), revision=1)
+    corrected = IntermediateObservation(('ticket_b',), revision=2)
+    search = EpisodeObservationSearch(state, enable_candidate_concepts=False)
+    search.replace('episode', previous)
+    assert not search.query('episode', query).result.primitive_ids
+    search.replace('episode', corrected)
+    expected = search.query('episode', query)
+    assert expected.result.primitive_ids == ['finish']
+    assert expected.observation.revision == 2
+
+    restored_state, restored_observations, _ = snapshot(tmp_path, {'episode': corrected}, state, {})
+    restored = EpisodeObservationSearch(restored_state, enable_candidate_concepts=False)
+    restored.replace('episode', restored_observations['episode'])
+    for session in (search, restored):
+        session.replace('episode', corrected)
+        with pytest.raises(ValueError, match='stale'):
+            session.replace('episode', previous)
+        with pytest.raises(ValueError, match='stale'):
+            session.replace('episode', IntermediateObservation(('ticket_a',)))
+        with pytest.raises(ValueError, match='conflicting'):
+            session.replace('episode', IntermediateObservation(('ticket_a',), revision=2))
+        assert session.query('episode', query) == expected
+    assert IntermediateObservation.from_dict({'states': ['ticket_a'], 'complete': True}) == (
+        IntermediateObservation(('ticket_a',))
+    )
