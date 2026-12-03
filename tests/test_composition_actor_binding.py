@@ -36,3 +36,26 @@ def test_actor_and_target_roles_require_one_joint_witness():
     state.events_by_id['a'].actor = state.events_by_id['a'].target
     assert _primitive_actor_binding_matches(state, primitive, ['controller'], 'same', 'same', ['powered'])
     assert not _primitive_actor_binding_matches(state, primitive, ['controller'], 'actor', 'target', ['powered'])
+
+
+def test_actor_binding_scan_stops_after_joint_match_and_preserves_untyped_fallback(monkeypatch):
+    from risa.engine import composer
+
+    state = RisaState()
+    primitive = StructuralPrimitive(id='joint', relation_type='transition', role_signature='joint')
+    untyped = Event(id='untyped', timestamp=1, action='go', actor='any')
+    match = Event(id='match', timestamp=2, action='go', actor='controller', target='device',
+                  actor_roles=['control'], target_roles=['powered'])
+
+    def events_then_extra(*_):
+        yield untyped
+        yield match
+        raise AssertionError('scan should stop once a single joint witness matches')
+
+    monkeypatch.setattr(composer, '_grounding_events', events_then_extra)
+    assert _primitive_actor_binding_matches(state, primitive, ['control'], 'a', 'b', ['powered'])
+
+    monkeypatch.setattr(composer, '_grounding_events', lambda *_: iter([untyped]))
+    assert _primitive_actor_binding_matches(state, primitive, ['control'], 'a', 'b', ['powered'])
+    monkeypatch.setattr(composer, '_grounding_events', lambda *_: iter([untyped, match]))
+    assert not _primitive_actor_binding_matches(state, primitive, ['control'], 'a', 'a', ['powered'])

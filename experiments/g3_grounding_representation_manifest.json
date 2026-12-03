@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "worlds": [
+    {"seed": 1709, "rule": "independent", "episodes": 32},
+    {"seed": 1877, "rule": "coupled", "episodes": 48},
+    {"seed": 2011, "rule": "independent", "episodes": 64},
+    {"seed": 2269, "rule": "coupled", "episodes": 80}
+  ],
+  "hash_seeds": [0, 42],
+  "timing_pairs": 5,
+  "query_repeats": 4,
+  "max_steps": 3,
+  "per_primitive_evidence_cap": 1,
+  "projections": ["joint", "drop_target_roles", "drop_identity", "drop_energy", "drop_ticket"],
+  "adoption": "Require exact native complete results and evidence, identical saved bytes and restored results, and lower paired median total CPU including build, save and restore on both hash-seed runs pooled across worlds. Capped arms are diagnostic only."
+}

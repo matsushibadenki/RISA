@@ -548,22 +548,28 @@ def _primitive_actor_binding_matches(state, primitive, actor_roles, actor, targe
         return actor_matches(grounding_entry(state, primitive, diagnostics), actor_roles, actor, target, target_roles, diagnostics)
     if actor is None and not actor_roles and target is None and not target_roles:
         return True
-    events = list(_grounding_events(state, primitive, diagnostics))
-    typed = [(event, effective_event_actor_roles(event)) for event in events]
-    if not any(roles for _, roles in typed):
-        return True
-    query_roles = {normalize_label(r) for r in actor_roles}
-    for event, roles in typed:
-        if not roles or not (query_roles & {normalize_label(r) for r in roles}):
+    query_roles = {normalize_label(role) for role in actor_roles}
+    query_target_roles = {normalize_label(role) for role in target_roles}
+    constrained_target = target is not None or bool(target_roles)
+    equal = None if actor is None or target is None else normalize_label(actor) == normalize_label(target)
+    actor_typed = False
+    for event in _grounding_events(state, primitive, diagnostics):
+        roles = effective_event_actor_roles(event)
+        if not roles:
             continue
-        event_target_roles = {normalize_label(r) for r in effective_event_target_roles(event)}
-        if (target is not None or target_roles) and event_target_roles and not event_target_roles.intersection(normalize_label(r) for r in target_roles):
+        actor_typed = True
+        if not query_roles.intersection(normalize_label(role) for role in roles):
             continue
-        if actor is not None and target is not None and event.target is not None:
-            if (normalize_label(actor) == normalize_label(target)) != (normalize_label(event.actor) == normalize_label(event.target)):
+        if constrained_target:
+            event_target_roles = effective_event_target_roles(event)
+            if event_target_roles and not query_target_roles.intersection(
+                    normalize_label(role) for role in event_target_roles):
+                continue
+        if equal is not None and event.target is not None:
+            if equal != (normalize_label(event.actor) == normalize_label(event.target)):
                 continue
         return True
-    return False
+    return not actor_typed
 
 
 def _primitive_target_role_matches(state, primitive, target_roles, diagnostics=None, indexed=False):
