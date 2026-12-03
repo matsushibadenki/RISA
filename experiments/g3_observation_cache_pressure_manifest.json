@@ -1,0 +1,14 @@
+{
+  "worlds": [
+    {"seed": 8101, "groups": 3, "training_episodes": 16, "observations": 48, "budget_bytes": 24576, "shift_windows": 6, "return_windows": 0, "pressure_keys": 6, "pattern": "cycle"},
+    {"seed": 8233, "groups": 3, "training_episodes": 16, "observations": 48, "budget_bytes": 32768, "shift_windows": 6, "return_windows": 0, "pressure_keys": 8, "pattern": "skew"}
+  ],
+  "warm_windows": 2,
+  "shift_hot_keys": 3,
+  "requests_per_window": 48,
+  "cold_prefixes": 4,
+  "replacement_min_uses": 4,
+  "rounds": 4,
+  "hash_seeds": [0, 42],
+  "policy": "Fixed cyclic and skewed overload worlds; affected query count exceeds result capacity. Compare replacement after two observed uses, a four-use replacement guard under pressure, and an uncached baseline. Count planner recomputation and removals, sample charged and traced retention, and include end-of-stream save, cold load and four repeat windows. Adopt an opt-in guard if exact and if it reduces removals and total CPU versus current replacement in both processes on at least one overload world."
+}

@@ -175,3 +175,28 @@ def test_marker_collision_cannot_return_another_query_result(monkeypatch):
                      for action in ('first', 'second')]
     for query in (first, second, first, second, first):
         assert search.query('obs', query).result.primitive_ids == [query.start_action]
+
+
+def test_replacement_guard_keeps_incumbent_until_four_observed_uses(monkeypatch):
+    calls = []
+
+    def planner(_state, action, effect, **_):
+        calls.append(action)
+        return CompositionResult(effect, primitive_ids=[action])
+
+    monkeypatch.setattr(episode_observation, 'compose_to_effect', planner)
+    search = EpisodeObservationSearch(RisaState(), max_entries=1, cache_budget_bytes=16384,
+                                      defer_admission=True, replace_on_reuse=True, replacement_min_uses=4)
+    search.replace('obs', IntermediateObservation(()))
+    incumbent, fresh = [EpisodeCompositionQuery(action, 'done', 'a', 'b', (), ())
+                        for action in ('old', 'fresh')]
+    for query in (incumbent, incumbent, fresh, fresh, fresh, incumbent):
+        search.query('obs', query)
+    assert calls == ['old', 'old', 'fresh', 'fresh', 'fresh']
+    search.query('obs', fresh)
+    search.query('obs', fresh)
+    assert calls[-1] == 'fresh'
+    assert len(calls) == 6
+    search.query('obs', incumbent)
+    assert calls[-1] == 'old'
+    assert sum(search.cache_accounting[2:]) <= 16384

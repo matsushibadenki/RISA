@@ -55,12 +55,14 @@ class EpisodeObservationSearch:
     Replace observations through this session. Call clear() after changing the
     learned world, or use invalidate_rules() for fully described ordinary rule edits.
     The bounded cache is disposable and is deliberately excluded from snapshots.
+    With replacement enabled, replacement_min_uses applies only when admission
+    needs to evict a retained result; admission into free space still uses two.
     """
 
     def __init__(self, state: RisaState, *, max_entries: int = 1024,
                  enable_candidate_concepts: bool = True, track_rule_dependencies: bool = False,
                  cache_budget_bytes: int | None = None, defer_admission: bool = False,
-                 replace_on_reuse: bool = False):
+                 replace_on_reuse: bool = False, replacement_min_uses: int = 2):
         if max_entries < 0:
             raise ValueError('max_entries must be nonnegative')
         if cache_budget_bytes is not None and (type(cache_budget_bytes) is not int or cache_budget_bytes < 0):
@@ -69,12 +71,17 @@ class EpisodeObservationSearch:
             raise ValueError('deferred admission requires a byte budget')
         if replace_on_reuse and not defer_admission:
             raise ValueError('replacement requires deferred admission')
+        if type(replacement_min_uses) is not int or replacement_min_uses < 2:
+            raise ValueError('replacement_min_uses must be an integer of at least two')
+        if replacement_min_uses > 2 and not replace_on_reuse:
+            raise ValueError('a replacement guard requires replacement')
+        self._replacement_min_uses = replacement_min_uses
         self._recency: OrderedDict[tuple[str, EpisodeCompositionQuery], None] | None = (
             OrderedDict() if replace_on_reuse else None
         )
         self._budget = cache_budget_bytes
         self._defer_admission = defer_admission
-        self._pending: OrderedDict[tuple[str, EpisodeCompositionQuery | int], int] = OrderedDict()
+        self._pending: OrderedDict[tuple[str, EpisodeCompositionQuery | int], tuple[int, int]] = OrderedDict()
         self._pending_bytes = 0
         self._result_bytes = 0
         self._state = state
@@ -96,7 +103,7 @@ class EpisodeObservationSearch:
                 del self._recency[observation_id, query]
         for key in list(self._pending):
             if key[0] == observation_id:
-                self._pending_bytes -= self._pending.pop(key)
+                self._pending_bytes -= self._pending.pop(key)[0]
         self._observations[observation_id] = observation
 
     def clear(self) -> None:
@@ -117,6 +124,7 @@ class EpisodeObservationSearch:
         if not self._max_entries or (self._recency is None and self._size >= self._max_entries):
             return
         key = (observation_id, query)
+        marker = None
         if self._defer_admission:
             # Fingerprints only decide admission. Result hits still require
             # equality of the complete query and the exact observation ID.
@@ -125,14 +133,22 @@ class EpisodeObservationSearch:
             if previous is None:
                 self._remember(marker)
                 return
-            self._pending_bytes -= previous
+            marker_charge, uses = previous
+            self._pending_bytes -= marker_charge
         charge = 0
         if self._budget is not None:
             charge = 512 + _retention_charge((key, result, searched_actions))
             if self._recency is not None:
                 charge += 256  # Recency key and ordered-map overhead.
-                if not self._make_room(charge):
+                limit = self._budget - self._budget // 8
+                if charge > limit:
                     return
+                needs_eviction = self._size >= self._max_entries or self._result_bytes + charge > limit
+                if needs_eviction and uses + 1 < self._replacement_min_uses:
+                    self._pending[marker] = (marker_charge, uses + 1)
+                    self._pending_bytes += marker_charge
+                    return
+                self._make_room(charge, limit)
             elif self._result_bytes + self._pending_bytes + charge > self._budget:
                 return
         self._cache.setdefault(observation_id, {})[query] = (deepcopy(result), searched_actions, charge)
@@ -141,14 +157,10 @@ class EpisodeObservationSearch:
         if self._recency is not None:
             self._recency[key] = None
 
-    def _make_room(self, charge):
-        limit = self._budget - self._budget // 8
-        if charge > limit:
-            return False
+    def _make_room(self, charge, limit):
         while self._size >= self._max_entries or self._result_bytes + charge > limit:
             victim, _ = self._recency.popitem(last=False)
             self._remove_result(*victim)
-        return True
 
     def _remove_result(self, observation_id, query):
         bucket = self._cache[observation_id]
@@ -164,9 +176,9 @@ class EpisodeObservationSearch:
         if charge > limit:
             return
         while self._pending_bytes + charge > limit:
-            _, old_charge = self._pending.popitem(last=False)
+            _, (old_charge, _) = self._pending.popitem(last=False)
             self._pending_bytes -= old_charge
-        self._pending[key] = charge
+        self._pending[key] = (charge, 1)
         self._pending_bytes += charge
 
     def invalidate_rules(self, changed_primitives: Iterable[StructuralPrimitive], *,

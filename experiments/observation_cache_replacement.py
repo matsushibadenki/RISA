@@ -38,10 +38,16 @@ def workload(spec, manifest):
     n = manifest['shift_hot_keys']
     length = manifest['requests_per_window']
     before = ids[:n]
-    moved = ids[12:12 + n]
+    moved = ids[12:12 + spec.get('pressure_keys', n)]
 
     def requests(hot, window):
         cold = ids[24:]
+        if hot == moved and spec.get('pattern') == 'cycle':
+            return [hot[i % len(hot)] for i in range(length)]
+        if hot == moved and spec.get('pattern') == 'skew':
+            head, tail = hot[:n], hot[n:]
+            return [tail[(window + i // 4) % len(tail)] if i % 4 == 3 else head[i % n]
+                    for i in range(length)]
         return [hot[i % n] for i in range(length - n)] + [cold[(window * n + i) % len(cold)] for i in range(n)]
 
     # Repeat more distinct incumbents than either cache can hold. The remainder
@@ -60,7 +66,8 @@ def workload(spec, manifest):
 def configure(state, spec, observations, arm):
     search = EpisodeObservationSearch(state, max_entries=0 if arm == 'uncached' else len(observations),
         enable_candidate_concepts=False, track_rule_dependencies=True, cache_budget_bytes=spec['budget_bytes'],
-        defer_admission=arm != 'uncached', replace_on_reuse=arm == 'replacement')
+        defer_admission=arm != 'uncached', replace_on_reuse=arm in ('replacement', 'guarded'),
+        replacement_min_uses=spec.get('replacement_min_uses', 2) if arm == 'guarded' else 2)
     for key, value in observations.items():
         search.replace(key, value)
     return search
@@ -100,24 +107,33 @@ def lifecycle(initial, spec, data, arm, directory, warm_windows):
                for _, _, result_bytes, marker_bytes in accounting.values())
     metrics['total'] = {clock: sum(stage[clock] for stage in metrics.values()) for clock in ('cpu', 'wall')}
 
-    # Measure eviction separately so the timer and patched call stay out of the
-    # lifecycle timing. Reuse exactly the same warm/shift request sequence.
+    # Replay the same query sequence for isolated planner and removal CPU.
+    # Measuring every call here keeps those timers out of lifecycle totals.
     eviction = dict(count=0, cpu=0.0, wall=0.0)
-    if arm == 'replacement':
-        search = configure(state, spec, observations, arm)
+    recompute = dict(count=0, cpu=0.0, wall=0.0)
+    search = configure(state, spec, observations, arm)
 
-        def timed_remove(*args):
-            cpu, wall = process_time(), perf_counter()
-            remove(*args)
-            if phase >= warm_windows:
-                eviction['cpu'] += process_time() - cpu
-                eviction['wall'] += perf_counter() - wall
-                eviction['count'] += 1
+    def record(counter, callback, *args, **kwargs):
+        cpu, wall = process_time(), perf_counter()
+        result = callback(*args, **kwargs)
+        if phase >= warm_windows:
+            counter['cpu'] += process_time() - cpu
+            counter['wall'] += perf_counter() - wall
+            counter['count'] += 1
+        return result
 
-        with patch.object(EpisodeObservationSearch, '_remove_result', timed_remove):
-            for phase, ids in enumerate(streams):
-                run_queries(state, search, queries, ids, support)
-    return (outputs, payload), dict(metrics=metrics, calls=dict(work), accounting=accounting, eviction=eviction)
+    def timed_remove(*args):
+        return record(eviction, remove, *args)
+
+    def timed_compose(*args, **kwargs):
+        return record(recompute, compose, *args, **kwargs)
+
+    with patch.object(EpisodeObservationSearch, '_remove_result', timed_remove), patch.object(
+            episode_observation, 'compose_to_effect', timed_compose):
+        for phase, ids in enumerate(streams):
+            run_queries(state, search, queries, ids, support)
+    return (outputs, payload), dict(metrics=metrics, calls=dict(work), accounting=accounting,
+                                    eviction=eviction, recompute=recompute)
 
 
 def retained(initial, spec, data, arm, warm_windows):
@@ -142,21 +158,27 @@ def evaluate(manifest_path=MANIFEST):
     manifest = json.loads(manifest_path.read_text())
     rows = []
     for spec in manifest['worlds']:
+        arms = ARMS if 'pressure_keys' not in spec else ('uncached', 'replacement', 'guarded')
+        if 'pressure_keys' in spec:
+            spec = dict(spec, replacement_min_uses=manifest['replacement_min_uses'])
         events, *data = workload(spec, manifest)
         initial = train_events(RisaState(), events, TrainingOptions(enable_metabolism=False, enable_replay=False))
         warm = manifest['warm_windows']
-        memory = {arm: retained(initial, spec, data, arm, warm) for arm in ARMS}
+        memory = {arm: retained(initial, spec, data, arm, warm) for arm in arms}
         runs = []
         for i in range(manifest['rounds']):
             row, expected = {}, None
             with TemporaryDirectory() as directory:
-                for arm in ARMS if i % 2 == 0 else reversed(ARMS):
+                for arm in arms if i % 2 == 0 else reversed(arms):
                     outputs, row[arm] = lifecycle(initial, spec, data, arm, Path(directory) / arm, warm)
                     if expected is None:
                         expected = outputs
                     assert outputs == expected
-            for arm in ('deferred', 'replacement'):
+            for arm in arms[1:]:
                 assert 0 < row[arm]['accounting'][f'window_{warm - 1}'][0] < 9
+                if 'pressure_keys' in spec:
+                    assert all(count < spec['pressure_keys']
+                               for count, _, _, _ in row[arm]['accounting'].values())
             assert row['replacement']['eviction']['count'] > 0
             runs.append(row)
         rows.append(dict(spec=spec, runs=runs, retained_bytes=memory))
