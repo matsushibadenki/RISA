@@ -66,3 +66,47 @@ def test_rule_scope_includes_failed_search_and_support_edits(monkeypatch):
     assert search.query('obs', query).result.primitive_ids == ['go']
     search.query('obs', unrelated)
     assert calls == ['go', 'wait', 'go']
+
+
+def test_deferred_admission_counts_markers_and_resets_on_edit(monkeypatch):
+    calls = []
+
+    def planner(_state, _action, effect, **kwargs):
+        calls.append(kwargs['start_states'])
+        return CompositionResult(effect, primitive_ids=['supported'])
+
+    monkeypatch.setattr(episode_observation, 'compose_to_effect', planner)
+    query = EpisodeCompositionQuery('go', 'done', 'a', 'b', ('operator',), ('remote',))
+    search = EpisodeObservationSearch(RisaState(), cache_budget_bytes=8192, defer_admission=True)
+    search.replace('obs', IntermediateObservation(('first',)))
+    search.query('obs', query)
+    assert search.cache_accounting[:2] == (0, 1)
+    search.replace('obs', IntermediateObservation(('corrected',)))
+    assert search.cache_accounting == (0, 0, 0, 0)
+    search.query('obs', query)
+    search.query('obs', query)
+    results, markers, result_bytes, marker_bytes = search.cache_accounting
+    assert (results, markers, marker_bytes) == (1, 0, 0)
+    assert 0 < result_bytes <= 8192
+    search.query('obs', query)
+    assert calls == [['first'], ['corrected'], ['corrected']]
+    search.clear()
+    assert search.cache_accounting == (0, 0, 0, 0)
+
+
+def test_byte_budget_includes_waiting_markers_and_result_payload(monkeypatch):
+    def planner(_state, _action, effect, **kwargs):
+        return CompositionResult(effect, explanation='x' * 8192)
+
+    monkeypatch.setattr(episode_observation, 'compose_to_effect', planner)
+    search = EpisodeObservationSearch(RisaState(), cache_budget_bytes=8192, defer_admission=True)
+    queries = [EpisodeCompositionQuery(f'go-{i}', 'done', 'a', 'b', (), ()) for i in range(8)]
+    search.replace('obs', IntermediateObservation(()))
+    for query in queries:
+        search.query('obs', query)
+        results, markers, result_bytes, marker_bytes = search.cache_accounting
+        assert results == result_bytes == 0
+        assert markers <= 2
+        assert marker_bytes <= 2048
+    search.query('obs', queries[-1])
+    assert search.cache_accounting[0] == 0

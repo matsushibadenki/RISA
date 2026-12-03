@@ -1,0 +1,16 @@
+{
+  "worlds": [
+    {"seed": 6101, "training_episodes": 16, "groups": 3, "observations": 64, "correction_every": 1, "budget_bytes": 16384},
+    {"seed": 6229, "training_episodes": 16, "groups": 3, "observations": 128, "correction_every": 3, "budget_bytes": 32768},
+    {"seed": 6353, "training_episodes": 16, "groups": 3, "observations": 256, "correction_every": 1, "budget_bytes": 32768}
+  ],
+  "windows": 6,
+  "queries_per_window": 24,
+  "hot_queries_per_window": 2,
+  "corrected_observations": 4,
+  "save_every": 3,
+  "cold_prefix_windows": 3,
+  "rounds": 3,
+  "hash_seeds": [0, 42],
+  "policy": "Compare absent, immediate and second-use admission under identical byte budgets per world. Cold requests are distinct until the observation pool wraps; two fixed hot keys recur. Corrections rotate across observed keys. Save and cold-load at fixed cadence and run identical cold prefixes. Adopt opt-in when exact results, bounded memory and repeatable cost or retention reductions versus immediate hold."
+}

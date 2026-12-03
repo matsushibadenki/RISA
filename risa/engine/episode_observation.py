@@ -1,8 +1,10 @@
 """Compose against versioned intermediate observations within a fixed world."""
 
+from collections import OrderedDict
 from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass
+from sys import getsizeof
 
 from risa.core.models import CompositionResult, StructuralPrimitive
 from risa.core.state import RisaState
@@ -35,6 +37,18 @@ class EpisodeCompositionAnswer:
     needs_observation: bool
 
 
+def _retention_charge(value):
+    """Conservative accounting for payloads, charging shared values per entry."""
+    size = getsizeof(value)
+    if isinstance(value, dict):
+        return size + sum(_retention_charge(key) + _retention_charge(item) for key, item in value.items())
+    if isinstance(value, (list, tuple, set)):
+        return size + sum(map(_retention_charge, value))
+    if isinstance(value, (EpisodeCompositionQuery, CompositionResult)):
+        return size + _retention_charge(vars(value))
+    return size
+
+
 class EpisodeObservationSearch:
     """Reuse complete planner results for intermediate observations.
 
@@ -44,26 +58,79 @@ class EpisodeObservationSearch:
     """
 
     def __init__(self, state: RisaState, *, max_entries: int = 1024,
-                 enable_candidate_concepts: bool = True, track_rule_dependencies: bool = False):
+                 enable_candidate_concepts: bool = True, track_rule_dependencies: bool = False,
+                 cache_budget_bytes: int | None = None, defer_admission: bool = False):
         if max_entries < 0:
             raise ValueError('max_entries must be nonnegative')
+        if cache_budget_bytes is not None and (type(cache_budget_bytes) is not int or cache_budget_bytes < 0):
+            raise ValueError('cache_budget_bytes must be a nonnegative integer or None')
+        if defer_admission and cache_budget_bytes is None:
+            raise ValueError('deferred admission requires a byte budget')
+        self._budget = cache_budget_bytes
+        self._defer_admission = defer_admission
+        self._pending: OrderedDict[tuple[str, EpisodeCompositionQuery], int] = OrderedDict()
+        self._pending_bytes = 0
+        self._result_bytes = 0
         self._state = state
         self._max_entries = max_entries
         self._enable_candidates = enable_candidate_concepts
         self._track_dependencies = track_rule_dependencies and not enable_candidate_concepts
         self._observations: dict[str, IntermediateObservation] = {}
-        self._cache: dict[str, dict[EpisodeCompositionQuery, tuple[CompositionResult, set[str] | None]]] = {}
+        self._cache: dict[str, dict[EpisodeCompositionQuery, tuple[CompositionResult, set[str] | None, int]]] = {}
         self._size = 0
 
     def replace(self, observation_id: str, observation: IntermediateObservation) -> None:
         if self._observations.get(observation_id) == observation:
             return
-        self._size -= len(self._cache.pop(observation_id, ()))
+        evicted = self._cache.pop(observation_id, {})
+        self._size -= len(evicted)
+        self._result_bytes -= sum(entry[2] for entry in evicted.values())
+        for key in list(self._pending):
+            if key[0] == observation_id:
+                self._pending_bytes -= self._pending.pop(key)
         self._observations[observation_id] = observation
 
     def clear(self) -> None:
         self._cache.clear()
         self._size = 0
+        self._result_bytes = 0
+        self._pending.clear()
+        self._pending_bytes = 0
+
+    @property
+    def cache_accounting(self) -> tuple[int, int, int, int]:
+        """Return result/marker counts and their estimated retained bytes."""
+        return self._size, len(self._pending), self._result_bytes, self._pending_bytes
+
+    def _admit(self, observation_id, query, result, searched_actions):
+        if self._size >= self._max_entries:
+            return
+        key = (observation_id, query)
+        if self._defer_admission:
+            previous = self._pending.pop(key, None)
+            if previous is None:
+                self._remember(key)
+                return
+            self._pending_bytes -= previous
+        charge = 0
+        if self._budget is not None:
+            charge = 512 + _retention_charge((key, result, searched_actions))
+            if self._result_bytes + self._pending_bytes + charge > self._budget:
+                return
+        self._cache.setdefault(observation_id, {})[query] = (deepcopy(result), searched_actions, charge)
+        self._size += 1
+        self._result_bytes += charge
+
+    def _remember(self, key):
+        charge = 256 + _retention_charge(key)
+        limit = min(self._budget // 4, self._budget - self._result_bytes)
+        if charge > limit:
+            return
+        while self._pending_bytes + charge > limit:
+            _, old_charge = self._pending.popitem(last=False)
+            self._pending_bytes -= old_charge
+        self._pending[key] = charge
+        self._pending_bytes += charge
 
     def invalidate_rules(self, changed_primitives: Iterable[StructuralPrimitive], *,
                          changed_support_ids: Iterable[str] = ()) -> None:
@@ -88,11 +155,14 @@ class EpisodeObservationSearch:
                             if condition.startswith('process:'))
         if not affected:
             return
+        self._pending.clear()
+        self._pending_bytes = 0
         for observation_id, bucket in list(self._cache.items()):
-            for query, (_, actions) in list(bucket.items()):
+            for query, (_, actions, charge) in list(bucket.items()):
                 if actions is not None and not affected.isdisjoint(actions):
                     del bucket[query]
                     self._size -= 1
+                    self._result_bytes -= charge
             if not bucket:
                 del self._cache[observation_id]
 
@@ -103,14 +173,12 @@ class EpisodeObservationSearch:
         if cached is not None:
             result = deepcopy(cached[0])
         else:
-            searched_actions = set() if self._track_dependencies else None
+            searched_actions = set() if self._track_dependencies and self._size < self._max_entries else None
             result = compose_to_effect(self._state, query.start_action, query.target_effect,
                 actor=query.actor, target=query.target, actor_roles=list(query.actor_roles),
                 target_roles=list(query.target_roles), start_states=list(observation.states),
                 start_variables=dict(query.variables), max_steps=query.max_steps,
                 enable_candidate_concepts=self._enable_candidates, _searched_actions=searched_actions)
-            if self._size < self._max_entries:
-                self._cache.setdefault(observation_id, {})[query] = (deepcopy(result), searched_actions)
-                self._size += 1
+            self._admit(observation_id, query, result, searched_actions)
         return EpisodeCompositionAnswer(result, observation_id, observation,
                                         not observation.complete and not bool(result.primitive_ids))
