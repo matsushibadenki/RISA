@@ -1,0 +1,64 @@
+{
+  "worlds": [
+    {
+      "seed": 9533,
+      "entities": 2,
+      "length": 48
+    },
+    {
+      "seed": 9643,
+      "entities": 2,
+      "length": 192
+    },
+    {
+      "seed": 9767,
+      "entities": 12,
+      "length": 192
+    },
+    {
+      "seed": 9871,
+      "entities": 32,
+      "length": 384
+    }
+  ],
+  "checkpoint_limits": [
+    0,
+    16384
+  ],
+  "correction_every": 12,
+  "late_every": 10,
+  "retransmit_every": 9,
+  "probe_every": 1,
+  "rounds": 2,
+  "hash_seeds": [
+    0,
+    42
+  ],
+  "pairs": {
+    "same_entity": [
+      [
+        "refill",
+        "spend",
+        "arm",
+        "disarm"
+      ],
+      [
+        "spend",
+        "refill",
+        "disarm",
+        "arm"
+      ]
+    ],
+    "independent_entities": [
+      [
+        "left:refill",
+        "right:arm"
+      ],
+      [
+        "right:arm",
+        "left:refill"
+      ]
+    ]
+  },
+  "policy": "Freeze same-Event order pairs, random operations and action order per seed. Compare all-entity full replay, bounded per-entity checkpoints and sorting by rule instead of causal position. Check every observed prefix, including corrections, late inserts, old or repeated revisions, and cold restore followed by new input. Adopt the exact checkpoint path only when replicated cost falls. Independently frozen validation after the development run exposed scan-driven LRU churn. Compare scan-preserving checkpoints with the original scan-admitting LRU."
+}
