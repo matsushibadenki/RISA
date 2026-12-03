@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "worlds": [
+    {"seed": 4013, "rule": "coupled", "training_episodes": 32, "changed": 1, "query_episodes": 16},
+    {"seed": 4127, "rule": "independent", "training_episodes": 48, "changed": 2, "query_episodes": 16},
+    {"seed": 4253, "rule": "coupled", "training_episodes": 48, "changed": 8, "query_episodes": 16},
+    {"seed": 4391, "rule": "coupled", "training_episodes": 48, "changed": 16, "query_episodes": 16}
+  ],
+  "pairs_per_binding": 4,
+  "bindings": ["distinct", "self"],
+  "tickets": ["a", "b"],
+  "goals": ["a", "b"],
+  "phases": ["initial", "missing", "corrected", "unchanged"],
+  "query_repeats": 2,
+  "timing_rounds": 4,
+  "hash_seeds": [0, 42],
+  "policy": "Hold actor, target, roles, rule, planner, budget and query order fixed. Rotate the edited episode slice deterministically by round. Deletion leaves staged known and ticket unavailable; correction inserts the opposite ticket. Evaluate against the phase oracle, counting abstention separately from correctness. Restore cold after the correction window. Adopt scoped reuse as opt-in if exact and faster for sparse edits in both hash-seed processes."
+}
