@@ -581,12 +581,14 @@ def _primitive_target_role_matches(state, primitive, target_roles, diagnostics=N
     if indexed:
         from risa.engine.primitive_grounding import grounding_entry, target_matches
         return target_matches(grounding_entry(state, primitive, diagnostics), target_roles, diagnostics)
-    evidence_roles = {
-        normalize_label(role)
-        for event in _grounding_events(state, primitive, diagnostics)
-        for role in effective_event_target_roles(event)
-    }
-    return not evidence_roles or bool(evidence_roles & {normalize_label(r) for r in target_roles})
+    query_roles = {normalize_label(role) for role in target_roles}
+    target_typed = False
+    for event in _grounding_events(state, primitive, diagnostics):
+        for role in effective_event_target_roles(event):
+            target_typed = True
+            if normalize_label(role) in query_roles:
+                return True
+    return not target_typed
 
 
 def _adopted_primitives_for_action(

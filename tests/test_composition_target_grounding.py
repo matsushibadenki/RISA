@@ -25,3 +25,28 @@ def test_grounded_composition_rejects_unknown_and_reversed_relations_in_both_mod
     # Abstract planning without a target remains available.
     assert compose_to_effect(state, 'charge', 'online', start_states=['connected'],
                              start_variables={'energy': 2}, max_steps=2).primitive_ids
+
+
+def test_target_scan_stops_at_match_and_keeps_untyped_fallback(monkeypatch):
+    from risa.core.models import Event, StructuralPrimitive
+    from risa.engine import composer
+
+    state = RisaState()
+    primitive = StructuralPrimitive(id='target-scan', relation_type='transition', role_signature='target')
+    untyped = Event(id='untyped', timestamp=1, action='go', actor='operator')
+    typed = Event(id='typed', timestamp=2, action='go', actor='operator',
+                  target='device', target_roles=['Powered'])
+
+    def events_then_extra(*_):
+        yield untyped
+        yield typed
+        raise AssertionError('target scan should stop at a matching role')
+
+    monkeypatch.setattr(composer, '_grounding_events', events_then_extra)
+    assert composer._primitive_target_role_matches(state, primitive, ['powered'])
+
+    monkeypatch.setattr(composer, '_grounding_events', lambda *_: iter([untyped, typed]))
+    assert not composer._primitive_target_role_matches(state, primitive, ['unknown'])
+    assert not composer._primitive_target_role_matches(state, primitive, [])
+    monkeypatch.setattr(composer, '_grounding_events', lambda *_: iter([untyped]))
+    assert composer._primitive_target_role_matches(state, primitive, [])

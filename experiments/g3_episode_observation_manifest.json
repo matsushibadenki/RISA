@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "worlds": [
+    {"seed": 2909, "rule": "coupled", "training_episodes": 48},
+    {"seed": 3023, "rule": "independent", "training_episodes": 56},
+    {"seed": 3167, "rule": "coupled", "training_episodes": 72},
+    {"seed": 3301, "rule": "independent", "training_episodes": 80}
+  ],
+  "pairs_per_binding": 8,
+  "bindings": ["distinct", "self"],
+  "tickets": ["a", "b"],
+  "goals": ["a", "b"],
+  "query_repeats": 3,
+  "timing_rounds": 3,
+  "hash_seeds": [0, 42],
+  "policy": "Pair held-out observations with identical actor, target, roles, start action, energy and goals; swap only intermediate ticket observation and its provenance. Compare both arms with the same planner and training state. Adopt lossless changes only if the paired total CPU median improves for both hash seeds."
+}
