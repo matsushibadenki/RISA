@@ -129,3 +129,53 @@ def test_backup_keeps_legacy_pretty_bytes_when_new_primary_is_compact(tmp_path):
     persistence.save_state(state, tmp_path)
     assert (tmp_path / 'state.json.bak').read_bytes() == previous
     assert json.loads(previous) == json.loads((tmp_path / 'state.json').read_bytes())
+
+
+def test_loaded_snapshot_cache_skips_revalidating_only_matching_backup(tmp_path):
+    state = example_state()
+    persistence.save_state(state, tmp_path)
+    previous = (tmp_path / "state.json").read_bytes()
+    cache = persistence.SnapshotValidationCache()
+    loaded = persistence.load_state(tmp_path, validation_cache=cache)
+    loaded.events_by_id["一"].target = "corrected"
+    profile = {}
+    persistence.save_state(loaded, tmp_path, validation_cache=cache, profile=profile)
+    assert "new_restore" in profile
+    assert "backup_hit" in profile and "backup_restore" not in profile
+    assert (tmp_path / "state.json.bak").read_bytes() == previous
+
+    current = (tmp_path / "state.json").read_bytes()
+    unchanged = {}
+    persistence.save_state(loaded, tmp_path, validation_cache=cache, profile=unchanged)
+    assert "new_hit" in unchanged and "backup_hit" in unchanged
+    assert (tmp_path / "state.json").read_bytes() == current
+    assert (tmp_path / "state.json.bak").read_bytes() == current
+
+    external = json.dumps(json.loads(current), sort_keys=True, indent=2).encode("utf-8")
+    (tmp_path / "state.json").write_bytes(external)
+    changed = {}
+    persistence.save_state(loaded, tmp_path, validation_cache=cache, profile=changed)
+    assert "backup_restore" in changed and "backup_hit" not in changed
+    assert (tmp_path / "state.json.bak").read_bytes() == external
+
+    (tmp_path / "state.json").write_text("{broken")
+    corrupt = {}
+    persistence.save_state(loaded, tmp_path, validation_cache=cache, profile=corrupt)
+    assert "backup_hit" not in corrupt and "backup_decode" in corrupt
+    assert (tmp_path / "state.json.bak").read_bytes() == external
+    assert persistence.load_state(tmp_path).to_dict() == loaded.to_dict()
+
+
+def test_failed_cached_save_does_not_promote_unwritten_bytes(tmp_path):
+    cache = persistence.SnapshotValidationCache()
+    state = example_state()
+    persistence.save_state(state, tmp_path, validation_cache=cache)
+    primary = (tmp_path / "state.json").read_bytes()
+    state.events_by_id["一"].target = "different"
+    with patch.object(persistence.os, "fsync", side_effect=OSError("injected fsync failure")):
+        with pytest.raises(OSError):
+            persistence.save_state(state, tmp_path, validation_cache=cache)
+    assert (tmp_path / "state.json").read_bytes() == primary
+    profile = {}
+    persistence.save_state(state, tmp_path, validation_cache=cache, profile=profile)
+    assert "new_restore" in profile and "backup_hit" in profile

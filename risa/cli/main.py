@@ -9,7 +9,7 @@ from risa.engine.composer import compose_to_effect, forecast_next_effects
 from risa.engine.event_parser import parse_events
 from risa.engine.evaluator import evaluate_branches
 from risa.engine.explainer import format_prediction
-from risa.engine.persistence import load_state, save_state
+from risa.engine.persistence import SnapshotValidationCache, load_state, save_state
 from risa.engine.planner import (
     generate_backward_intervention_candidates,
     generate_conjunctive_plan_candidates,
@@ -204,10 +204,11 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "train":
+        validation_cache = SnapshotValidationCache()
         events = parse_events(args.input_path)
-        state = load_state(args.state_dir)
+        state = load_state(args.state_dir, validation_cache=validation_cache)
         train_events(state, events)
-        save_state(state, args.state_dir)
+        save_state(state, args.state_dir, validation_cache=validation_cache)
         print(
             json.dumps(
                 {
