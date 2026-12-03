@@ -457,6 +457,20 @@ translation. Adopt modules only after controlled gains. Current scale does not j
 - 🟠 [Next] 初期checkpointで品質が飽和しない意味規則群と正当な候補採用機会を事前固定。未知組合せの必要Event数、独立化による誤受理、構造数・限界費用を強い因子化表と同一plannerで比較。採用gateは緩和しない / Freeze varied semantic worlds and legitimate candidate opportunities; compare learning curves, dependency errors and marginal costs against a strong factorized table with the same planner, without relaxing adoption gates / 预先固定变化语义world及真实候选机会，以同planner对比强因子化表的学习曲线、依赖误受理及边际成本，不放宽采纳门槛。
 - 🔴 [Later] 構造効果の実証後に学習可能なkey/value記憶を別armとして検討。現実験はニューラルMemory Mosaicsを実装しない / Consider learned key/value memories as a separate arm only after structural benefit is established; current controls do not implement neural Memory Mosaics / 结构收益确立后再考虑可学习key/value记忆独立比较，目前未实现神经Memory Mosaics。
 
+### Platonic Reasoning-inspired G3.4 controls / G3.4表現検証 / G3.4表征对照
+
+[Platonic Reasoning, arXiv:2611.41696v1, §2.1, §4.3, Appendix H](https://arxiv.org/html/2611.41696v1)
+
+- 🟠 [Next] **表現の情報欠落を先に検査 / Audit representation loss first / 先检查表征信息损失**
+  - 日本語 — 同じG3.4の未知組合せ・依存反例に、オブジェクト名の一貫した変更やタグ順変更で答えが保たれる対と、役割交換・identity・資源やticketの変更で答えが反転する最小対を追加する。名前変更は根拠のIDも逆写像して照合する。固定した現行の接地表現と、各条件を一つずつ省いた診断用表現について、同一表現に異なる正解が衝突する率を条件別に測る。衝突した候補は元のEventとjoint witnessで検証する。
+  - English — Extend the existing G3.4 unseen-composition and dependency controls with answer-preserving consistent object renames and tag permutations, and minimal answer-flipping edits to roles, identity, resources or tickets. Map renamed evidence IDs back before comparison. Measure conflicting-label collisions by condition in the frozen grounding representation and in diagnostic variants that drop one constraint at a time. Verify colliding candidates against original Events and joint witnesses.
+  - 简体中文 — 在现有G3.4未见组合与依赖对照中加入一致重命名对象、调整标签顺序的保答案对，以及改变角色、身份、资源或ticket而使答案反转的最小对。比较前逆映射重命名后的证据ID。按条件统计冻结的现有接地表征与每次移除一个约束的诊断表征中，表征相同但正确答案不同的冲突率。用原始Event及联合见证验证冲突候选。
+- 🟠 [Next] **世界の識別と個別episodeの接地を分ける / Separate world recognition from episode grounding / 区分世界识别与单回合接地**
+  - 日本語 — 同じ規則の別episodeから取った同数の候補を対照に、現行の根拠検索と比較する。同一planner・候補予算で、世界の規則を問う問題と、個別episodeの証拠で答えが変わる問題を別集計する。変換・指標は開発worldで固定し、証拠の重複がない独立worldで、正答・依存反例の誤受理・根拠の一致・保存復元・検証込み総CPUを測る。実行経路への採用は完全結果と根拠の一致、費用削減、既存gateの通過を条件とする。
+  - English — Compare current evidence retrieval with an equal-sized control sampled from other episodes governed by the same rules. Hold planner and candidate budgets fixed. Score rule-level questions separately from questions whose answers depend on episode-specific evidence. Freeze transformations and metrics in development. Measure accuracy, dependency false accepts, evidence agreement, save/restore parity and total verification-inclusive CPU in independent worlds with disjoint evidence. Runtime adoption requires complete result and evidence parity, lower costs and passing existing gates.
+  - 简体中文 — 将当前证据检索与从同规则的其他回合抽取的等量候选对照比较，固定planner与候选预算，分别统计规则级问题和依赖具体回合证据的问题。在开发world冻结变换和指标，在证据互不重叠的独立world测量正确率、依赖反例误接受率、证据一致性、保存恢复及包含验证的总CPU。运行路径的采纳要求完整结果和证据一致、成本降低且通过现有门槛。
+- 🔴 [Later] G4の証拠を確認した後、凍結encoderと少数の対応例によるadapterを検討。変換選択用・写像推定用・最終評価用の対応データを分離する。 / After the G4 evidence gate, consider a frozen encoder and few-pair adapter. Keep view selection, mapping fit and final evaluation pairs disjoint. / 通过G4证据门槛后，再考虑冻结编码器和少量配对样本的适配器，分离视图选择、映射拟合与最终评估的配对数据。
+
 日本語: 未達項目は開発環境で検証可能なため🟠 [Next]として扱う。環境都合で試験不能な作業が発生した場合のみ⭕️ [Pending]へ移す。
 
 English: Unfinished experiments remain testable development work, marked Next. Use Pending only for checks the development environment cannot execute.
