@@ -6,8 +6,8 @@ Replacement ingestion invalidates; missing/new primitive references rebuild.
 Call invalidate_primitive_grounding after direct Event/evidence corrections.
 After invalidation/load, explicitly select incremental mode again if desired.
 The JSON payload size measures a serializable summary, not Python heap usage.
-After incremental updates use grounding_payload_bytes for current size;
-payload_bytes is set to None rather than returning stale size metadata.
+Use grounding_payload_bytes for current size after incremental updates or
+when a build defers size measurement with measure_payload=False.
 Rows and target unions are private mutable sets: append does not copy or sort
 existing witnesses. Canonical sorting occurs only during explicit export-size
 measurement. Joint actor/target/identity rows remain indivisible.
@@ -23,9 +23,10 @@ after load. Opt-in allocation_policy='frequency' counts actor-binding accesses.
 Call rebalance_primitive_grounding at a query-window boundary to promote by
 recent accesses per dictionary byte; the default remains ID-order allocation.
 """
+from collections import Counter
 import json
 import sys
-from time import perf_counter
+from time import perf_counter, process_time
 
 from risa.engine.graph_builder import normalize_label
 from risa.engine.role_induction import effective_event_actor_roles, effective_event_target_roles
@@ -93,8 +94,136 @@ def _lookup_limit(per_primitive, total, used):
     return per_primitive if remaining is None else min(per_primitive, remaining)
 
 
+def _reusable_lookup(entry, rows, limit):
+    if entry is None or entry['lookup'] is None:
+        return False
+    if limit is not None and not 0 < entry['lookup_bytes'] <= limit:
+        return False
+    return rows == entry['rows']
+
+
+def _event_witness(event):
+    actor_roles = tuple(sorted({normalize_label(r) for r in effective_event_actor_roles(event)}))
+    target_roles = tuple(sorted({normalize_label(r) for r in effective_event_target_roles(event)}))
+    equal = None if event.target is None else normalize_label(event.actor) == normalize_label(event.target)
+    return actor_roles, target_roles, equal
+
+
+def _witness_row_bytes(row):
+    # Charge tuple and role storage even when shared with the normal index.
+    # Event ID keys and the identity singleton are owned outside these rows.
+    ar, tr, _ = row
+    return (sys.getsizeof(row) + sys.getsizeof(ar) + sys.getsizeof(tr)
+            + sum(map(sys.getsizeof, ar)) + sum(map(sys.getsizeof, tr)))
+
+
+def _patch_witnesses(events, support_ids, old_entry, touched_ids, missing, bounded):
+    """Stage changed Event rows and remove a joint row only when its count is zero."""
+    counts = old_entry['witness_counts'].copy()
+    by_event = old_entry['witness_by_event']
+    patches = {}
+    reads = 0
+    canonical = {row: row for row in counts} if bounded else None
+    changed_rows = set()
+    for event_id in touched_ids:
+        previous = by_event.get(event_id)
+        if previous is not None:
+            changed_rows.add(previous)
+            counts[previous] -= 1
+            if not counts[previous]:
+                del counts[previous]
+        row = None
+        if event_id in support_ids:
+            event = events.get(event_id)
+            if event is None:
+                missing.add(event_id)
+            else:
+                row = _event_witness(event)
+                if canonical is not None:
+                    row = canonical.setdefault(row, row)
+                changed_rows.add(row)
+                counts[row] += 1
+                reads += 1
+        patches[event_id] = row
+    row_bytes = None
+    if bounded:
+        previous_counts = old_entry['witness_counts']
+        row_bytes = old_entry['witness_row_bytes']
+        for row in changed_rows:
+            size = _witness_row_bytes(row)
+            if row in previous_counts:
+                row_bytes -= size + sys.getsizeof(previous_counts[row])
+            if row in counts:
+                row_bytes += size + sys.getsizeof(counts[row])
+    return counts, by_event, patches, reads, row_bytes
+
+
+def _retain_witness_caches(entries, pending, budget):
+    used = 0
+    for key, counts, by_event, patches, row_bytes in pending:
+        for event_id, row in patches.items():
+            if row is None:
+                by_event.pop(event_id, None)
+            else:
+                by_event[event_id] = row
+        size = 0
+        if budget is not None:
+            if row_bytes is None:
+                row_bytes = sum(_witness_row_bytes(row) + sys.getsizeof(count)
+                                for row, count in counts.items())
+            size = sys.getsizeof(by_event) + sys.getsizeof(counts) + row_bytes
+            if used + size > budget:
+                continue
+        entries[key].update(witness_counts=counts, witness_by_event=by_event,
+                            witness_cache_bytes=size, witness_row_bytes=row_bytes)
+        used += size
+    return used
+
+
+def _prepare_witness_cache(events, support_ids, rows, budget):
+    """Prepare a count cache without rebuilding the existing query lookup."""
+    counts = Counter()
+    by_event = {}
+    role_bytes = sum(_witness_row_bytes(row) for row in rows)
+    minimum_row_bytes = role_bytes + len(rows) * sys.getsizeof(1)
+    if sys.getsizeof(counts) + sys.getsizeof(by_event) + minimum_row_bytes > budget:
+        return None, 0
+    canonical = {row: row for row in rows}
+    reads = 0
+    for event_id in support_ids:
+        event = events.get(event_id)
+        if event is None:
+            continue
+        reads += 1
+        row = canonical.get(_event_witness(event))
+        if row is None:
+            raise ValueError('refresh grounding before preparing witness counts')
+        counts[row] += 1
+        by_event[event_id] = row
+        if reads % 64 == 0 and sys.getsizeof(counts) + sys.getsizeof(by_event) + minimum_row_bytes > budget:
+            return None, reads
+    row_bytes = role_bytes + sum(map(sys.getsizeof, counts.values()))
+    if counts.keys() != rows:
+        raise ValueError('refresh grounding before preparing witness counts')
+    size = sys.getsizeof(counts) + sys.getsizeof(by_event) + row_bytes
+    if size > budget:
+        return None, reads
+    return dict(witness_counts=counts, witness_by_event=by_event,
+                witness_cache_bytes=size, witness_row_bytes=row_bytes), reads
+
+
+def _estimate_witness_cache_bytes(support_ids, rows):
+    """Size hint for planning only. Admission still measures actual bytes."""
+    counts = Counter(dict.fromkeys(rows, 1))
+    return (sys.getsizeof(dict.fromkeys(support_ids)) + sys.getsizeof(counts)
+            + sum(_witness_row_bytes(row) + sys.getsizeof(1) for row in rows))
+
+
 def build_primitive_grounding(state, *, incremental=False, lookup_budget_bytes=None,
-                              total_lookup_budget_bytes=None, allocation_policy='id'):
+                              total_lookup_budget_bytes=None, allocation_policy='id',
+                              measure_payload=True, witness_count_min_supports=None,
+                              witness_cache_budget_bytes=None, _witness_edits=None,
+                              _witness_order=(), _lookup_entries=None, profile_cpu=False):
     if allocation_policy not in ('id', 'frequency'):
         raise ValueError('allocation_policy must be id or frequency')
     if allocation_policy == 'frequency' and total_lookup_budget_bytes is None:
@@ -103,54 +232,136 @@ def build_primitive_grounding(state, *, incremental=False, lookup_budget_bytes=N
         raise ValueError('lookup_budget_bytes must be a nonnegative integer or None')
     if total_lookup_budget_bytes is not None and (type(total_lookup_budget_bytes) is not int or total_lookup_budget_bytes < 0):
         raise ValueError('total_lookup_budget_bytes must be a nonnegative integer or None')
+    if witness_count_min_supports is not None and (
+        type(witness_count_min_supports) is not int or witness_count_min_supports < 1
+    ):
+        raise ValueError('witness_count_min_supports must be a positive integer or None')
+    if witness_cache_budget_bytes is not None and (
+        type(witness_cache_budget_bytes) is not int or witness_cache_budget_bytes < 0
+    ):
+        raise ValueError('witness_cache_budget_bytes must be a nonnegative integer or None')
     state._primitive_grounding_allocation_policy = allocation_policy
     state._primitive_grounding_total_lookup_budget = total_lookup_budget_bytes
     state._primitive_grounding_lookup_budget = lookup_budget_bytes
     started = perf_counter()
     entries, references, reads = {}, {}, 0
     missing = set()
+    pending_witness_patches = []
+    streaming_witnesses = witness_cache_budget_bytes is not None and not _witness_edits and not _witness_order
+    witness_bytes_used = 0
     used = 0
+    reused_lookups = 0
+    support_cpu = lookup_cpu = 0.0
     primitives = state.structural_primitives.items()
-    if total_lookup_budget_bytes is not None:
+    if total_lookup_budget_bytes is not None or witness_cache_budget_bytes is not None:
         primitives = sorted(primitives)
     for key, primitive in primitives:
-        rows = set()
-        targets = set()
-        for event_id in primitive.evidence_event_ids:
-            event = state.events_by_id.get(event_id)
-            if event is None:
-                missing.add(event_id)
-                continue
-            reads += 1
-            ar = tuple(sorted({normalize_label(r) for r in effective_event_actor_roles(event)}))
-            tr = tuple(sorted({normalize_label(r) for r in effective_event_target_roles(event)}))
-            targets.update(tr)
-            equal = None if event.target is None else normalize_label(event.actor) == normalize_label(event.target)
-            rows.add((ar, tr, equal))
+        start_support = process_time() if profile_cpu else 0
+        support_ids = primitive.evidence_event_ids
+        candidate_budget = (witness_cache_budget_bytes - witness_bytes_used
+                            if streaming_witnesses else witness_cache_budget_bytes)
+        keep_counts = (witness_count_min_supports is not None
+                       and len(support_ids) >= witness_count_min_supports
+                       and candidate_budget != 0)
+        patches = {}
+        row_bytes = None
+        if keep_counts and _witness_edits and key in _witness_edits:
+            old_entry, touched_ids = _witness_edits[key]
+            counts, by_event, patches, touched_reads, row_bytes = _patch_witnesses(
+                state.events_by_id, support_ids, old_entry, touched_ids, missing,
+                witness_cache_budget_bytes is not None)
+            reads += touched_reads
+            rows = set(counts)
+        else:
+            rows = set()
+            counts = Counter() if keep_counts else None
+            by_event = {} if keep_counts else None
+            canonical = {} if keep_counts else None
+            lower_row_bytes = 0
+            for event_id in support_ids:
+                event = state.events_by_id.get(event_id)
+                if event is None:
+                    missing.add(event_id)
+                    continue
+                reads += 1
+                row = _event_witness(event)
+                if keep_counts:
+                    canonical_row = canonical.get(row)
+                    if canonical_row is None:
+                        canonical[row] = row
+                        if streaming_witnesses:
+                            lower_row_bytes += _witness_row_bytes(row) + sys.getsizeof(1)
+                    else:
+                        row = canonical_row
+                    counts[row] += 1
+                    by_event[event_id] = row
+                    if streaming_witnesses and (
+                        lower_row_bytes > candidate_budget
+                        or (len(by_event) % 64 == 0 and
+                            sys.getsizeof(counts) + sys.getsizeof(by_event) + lower_row_bytes
+                            > candidate_budget)
+                    ):
+                        keep_counts = False
+                        counts = by_event = canonical = None
+                rows.add(row)
+        if profile_cpu:
+            start_lookup = process_time()
+            support_cpu += start_lookup - start_support
         limit = _lookup_limit(lookup_budget_bytes, total_lookup_budget_bytes, used)
-        lookup = {}
-        lookup_bytes = sys.getsizeof(lookup) if limit is not None else 0
-        ordered_rows = sorted(rows, key=repr) if total_lookup_budget_bytes is not None else rows
-        for row in ordered_rows:
-            lookup, lookup_bytes = _extend_lookup(lookup, row, lookup_bytes, limit)
-        if limit is not None and lookup_bytes > limit:
-            lookup, lookup_bytes = None, 0
+        prior = _lookup_entries.get(key) if _lookup_entries is not None else None
+        if _reusable_lookup(prior, rows, limit):
+            targets, lookup = prior['targets'], prior['lookup']
+            lookup_bytes = 0 if limit is None else prior['lookup_bytes']
+            reused_lookups += 1
+        else:
+            targets = {role for _, target_roles, _ in rows for role in target_roles}
+            lookup = {}
+            lookup_bytes = sys.getsizeof(lookup) if limit is not None else 0
+            ordered_rows = sorted(rows, key=repr) if total_lookup_budget_bytes is not None else rows
+            for row in ordered_rows:
+                lookup, lookup_bytes = _extend_lookup(lookup, row, lookup_bytes, limit)
+            if limit is not None and lookup_bytes > limit:
+                lookup, lookup_bytes = None, 0
+        if profile_cpu:
+            start_metadata = process_time()
+            lookup_cpu += start_metadata - start_lookup
         used += lookup_bytes
         entries[key] = dict(rows=rows, targets=targets, lookup=lookup, lookup_bytes=lookup_bytes,
                             actor_typed=any(ar for ar, _, _ in rows))
+        if keep_counts:
+            if streaming_witnesses:
+                row_bytes = lower_row_bytes + sum(sys.getsizeof(n) - sys.getsizeof(1)
+                                                  for n in counts.values())
+                witness_bytes_used += _retain_witness_caches(
+                    entries, [(key, counts, by_event, patches, row_bytes)], candidate_budget)
+            else:
+                pending_witness_patches.append((key, counts, by_event, patches, row_bytes))
+        if profile_cpu:
+            support_cpu += process_time() - start_metadata
         if allocation_policy == 'frequency':
             entries[key].update(query_hits=0, lookup_cost=None)
         references[key] = primitive
-    payload = {key: dict(rows=sorted(entry['rows'], key=repr), targets=sorted(entry['targets'])) for key, entry in entries.items()}
     index = dict(entries=entries, references=references, build_event_reads=reads,
                  signature_count=sum(len(e['rows']) for e in entries.values()),
-                 payload_bytes=len(json.dumps(payload, sort_keys=True).encode()),
-                 build_seconds=perf_counter() - started)
+                 payload_bytes=None)
+    if measure_payload:
+        index['payload_bytes'] = grounding_payload_bytes(index)
     index.update(allocation_policy=allocation_policy, rebalances=0, promotions=0, demotions=0,
                  total_lookup_budget_bytes=total_lookup_budget_bytes, lookup_bytes_used=used,
                  lookup_budget_bytes=lookup_budget_bytes, incremental=incremental, missing_event_ids=missing,
                  support_counts={key: len(p.evidence_event_ids) for key, p in references.items()},
                  update_event_reads=0, update_support_visits=0)
+    if _witness_order:
+        rank = {key: position for position, key in enumerate(_witness_order)}
+        pending_witness_patches.sort(key=lambda item: (rank.get(item[0], len(rank)), item[0]))
+    start_admission = process_time() if profile_cpu else 0
+    index['witness_cache_bytes_used'] = witness_bytes_used + _retain_witness_caches(
+        entries, pending_witness_patches, witness_cache_budget_bytes)
+    index['lookup_reuses'] = reused_lookups
+    if profile_cpu:
+        support_cpu += process_time() - start_admission
+        index['build_cpu_profile'] = dict(support=support_cpu, lookup=lookup_cpu)
+    index['build_seconds'] = perf_counter() - started
     state._primitive_grounding_index = index
     return index
 
@@ -195,10 +406,8 @@ def update_primitive_grounding(state, primitive, event_id, already_supported):
             index['missing_event_ids'].add(eid)
             continue
         index['update_event_reads'] += 1
-        ar = tuple(sorted({normalize_label(r) for r in effective_event_actor_roles(event)}))
-        tr = tuple(sorted({normalize_label(r) for r in effective_event_target_roles(event)}))
-        equal = None if event.target is None else normalize_label(event.actor) == normalize_label(event.target)
-        row = (ar, tr, equal)
+        row = _event_witness(event)
+        ar, tr, _ = row
         if row not in rows:
             rows.add(row)
             lookup, lookup_bytes = _extend_lookup(lookup, row, lookup_bytes, limit)
@@ -207,6 +416,8 @@ def update_primitive_grounding(state, primitive, event_id, already_supported):
     if limit is not None and lookup_bytes > limit:
         lookup, lookup_bytes = None, 0
     index['lookup_bytes_used'] += lookup_bytes - old_bytes
+    if current:
+        index['witness_cache_bytes_used'] -= current.get('witness_cache_bytes', 0)
     index['signature_count'] += len(rows) - old_count
     index['entries'][key] = dict(rows=rows, targets=targets, lookup=lookup, lookup_bytes=lookup_bytes,
                                   actor_typed=actor_typed)

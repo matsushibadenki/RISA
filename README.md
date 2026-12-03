@@ -4,11 +4,25 @@
 
 # RISA
 
-**RISA** (Relationally Involving Self-organizing Architecture) is a Python research prototype for learning reusable structure from experience. It ingests structured events, builds a relational world model, discovers recurring transitions and candidate concepts, and uses that model for prediction and planning.
+[English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [Quick start / クイックスタート / 快速开始](#quick-start)
 
-The central research hypothesis is that experience can **condense into reusable internal structure**. More experience should improve performance on unfamiliar problems without requiring storage and search work to grow in proportion to the event log. A concept, in this view, is a structure reused across many experiences, not a label supplied in advance.
+### English
 
-RISA has a working structured-world core. It has **not** established a general advantage over strong baselines, demonstrated recursive concept formation, or shown end-to-end learning at 100,000 events. The current priority is to test which structural mechanisms actually help under change before adding new perception or execution layers.
+Can an AI learn from past events and apply what it learned to unfamiliar situations without search and storage costs growing with its entire history? RISA (Relationally Involving Self-organizing Architecture) is a Python research prototype that learns a relational world model from structured JSON events. It reuses learned transitions and role relations to predict outcomes and compose plans for new combinations.
+
+RISA includes reproducible benchmarks against simple transition tables. Targeted tests show gains in learning applicability conditions and binding roles. General transfer and sustained cost savings as experience grows remain open questions. See the [roadmap](docs/ROADMAP.md) for the current research priorities and evaluation criteria.
+
+### 日本語
+
+AIは過去の経験を、未知の状況でも使える知識に変え、履歴が増えても検索・保存の負担を抑えられるでしょうか。RISA（Relationally Involving Self-organizing Architecture）は、構造化されたJSONイベントから関係的な世界モデルを学ぶPythonの研究プロトタイプです。学習した状態遷移や役割の関係を再利用し、新しい組み合わせで結果を予測し、計画を組み立てます。
+
+再現可能なベンチマークで、単純な遷移表と比較できます。一部の課題では適用条件の学習と役割の束縛が改善しました。未知の状況への汎用的な転移や、経験が増えても費用を抑えられるかは研究中です。現在の優先事項と評価基準は[ロードマップ](docs/ROADMAP.md)をご覧ください。
+
+### 简体中文
+
+AI能否从过去的事件中学习可复用的知识，将其应用于陌生情境，同时控制随历史增长的搜索和存储成本？RISA（Relationally Involving Self-organizing Architecture）是一个Python研究原型，从结构化JSON事件中学习关系世界模型，并利用所学的状态转移和角色关系，在新组合中预测结果和制定计划。
+
+项目提供可复现的基准测试，可与简单的状态转移表比较。部分实验显示，适用条件学习和角色绑定有所改善。能否广泛迁移到陌生情境，以及能否控制经验增长带来的成本，仍是研究问题。当前重点和评估标准见[路线图](docs/ROADMAP.md)。
 
 ## Current evidence
 
@@ -22,6 +36,14 @@ RISA has a working structured-world core. It has **not** established a general a
 | G3.2          | Five-seed A→B→A mechanism, cue, readout, scope and label-budget controls                 | Development closed as a negative result: split/merge/dormancy did not beat strong context-subset tables on recovery or retention. A scope audit preserves unchanged scoped validation after broader-parent updates with zero labels and rejects 15/15 in-scope counterexample/role/lineage mutations. Full revalidation tied no-merge at 552/1,440 while using 8,000 more labels; the strong table scored 1,440/1,440 with zero labels. No independent final was spent because the preregistered development gate failed. [Decision report](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) |
 
 G3.2 development controls now separate candidate lifecycle, unseen-context transfer and return-cue routing. Candidates support some unseen-context predictions, but strong context-subset tables perform better. In a role-free relational return control, default RISA adapts to B but has 0% immediate A-return accuracy; a shared two-hop role projection restores 100% return accuracy in both RISA and simple tables. This isolates an Event/query evidence-routing limitation, without establishing split/merge/dormancy benefit. Opt-in native two-hop readouts now restore 100% immediate return without supplied role labels, matching the strong tables; 720 complete prediction results agree after reload and full-scan reconstruction. This mode is configured before learning with `RisaState(target_role_readout_hops=2)`; the default remains depth one. An opt-in context-conditioned discovery policy now forms candidates in this fixture; query-backed independent adoption on disposable B copies improves partial nuisance transfer, with 400 labels counted per seed. This is not a measured drift benefit. [Discovery report](docs/G3.2-Context-Conditioned-Discovery-2026-10-03.md). A seven-arm online control with a shared 1,200-label cap now executes merge adoption and parent dormancy. Immediate transfer matches no-merge, then disappears as evidence updates invalidate adoption; strong subset tables retain correct answers without adoption labels. [Online ablation report](docs/G3.2-Role-Online-Ablation-2026-10-03.md). Opt-in reactivation of unchanged validated parents repairs a transient fallback gap after merge expiry (16/120 → 48/120 first-update A nuisance answers), without extra labels; A2 exit still fails and strong tables remain better. [Reactivation report](docs/G3.2-Orphaned-Dormancy-2026-10-03.md). A fixed-budget revalidation control increases pre-update nuisance correctness to 552/1,440, but no-merge matches that result using fewer labels (14,000 versus 22,000 across five seeds); strong subset tables score 1,440 without adoption labels. [Revalidation cost report](docs/G3.2-Revalidation-Budget-2026-10-05.md). No independent G3.2 final evaluation has run. See the [relational cue report](docs/G3.2-Relational-Return-Cue-2026-10-03.md), [G3.2 protocol](docs/G3.2-Drift-Protocol.md) and [current roadmap](docs/ROADMAP.md).
+
+### Research status / 研究の現在地 / 研究现状
+
+- **English** · G3.2 found no drift recovery or retention advantage over strong context-subset tables. G3.3 completed the 100,000-event run within the time cap in the optimized diagnostic, with some subsequent runs exceeding the cap. G3.4 tests transfer to unfamiliar combinations and the costs of maintaining the grounding index.
+- **日本語** · G3.2では、変化後の回復と知識保持で強い文脈別の遷移表を上回れませんでした。G3.3の最適化後の診断では10万イベントを制限時間内に処理しましたが、後続の計測では時間超過もありました。G3.4では未知の組み合わせへの転移と、接地インデックスの維持費用を評価しています。
+- **简体中文** · G3.2在分布变化后的恢复与保持方面未超过表现较强的上下文子集转移表。G3.3优化后的诊断在时限内完成了10万事件处理，后续部分运行超时。G3.4评估对陌生组合的迁移能力及接地索引的维护成本。
+
+[G3.2](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.3](docs/Scale-Stability-2026-10-09.md) · [G3.4 roadmap / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works
 
@@ -48,7 +70,11 @@ RISA currently accepts **structured JSON events**. Natural language, image and a
 
 ## Quick start
 
-Requires Python 3.10 or newer. Run these commands from the repository root:
+**English** · Requires Python 3.10 or newer. Run the commands below from the repository root.
+
+**日本語** · Python 3.10以上が必要です。リポジトリのルートで以下のコマンドを実行します。
+
+**简体中文** · 需要Python 3.10或更高版本。请在仓库根目录运行以下命令。
 
 ```bash
 python3 -m risa.cli.main train data/toy_world.json --state-dir /tmp/risa-toy
@@ -129,9 +155,7 @@ The long-term test is whether more experience produces more reusable structure, 
 - [G1 comparative evaluation](docs/G1-Comparative-Evaluation-2026-09-08.md)
 - [MVP technical design](docs/RISA-MVP-1-Technical-Design.md) and [concept condensation notes](docs/RISA-Undivided-Knowledge-and-Concept-Condensation.md)
 
-## License
-
-MIT License.
+## Research updates / 研究の更新 / 研究更新
 
 Event persistence now filters omitted defaults before recursive copying while preserving saved bytes. 日本語: Event保存時の不要な既定値コピーを削減し、保存バイト列を維持します。简体中文: Event保存前排除无需保存的默认字段，保持保存字节不变。[Measured results / 計測結果 / 测量结果](docs/Event-Export-Optimization-2026-10-07.md).
 
@@ -343,3 +367,9 @@ Opt-in query-frequency lookup allocation promotes entries using recent grounding
 
 
 [Grounding correction / 接地訂正 / 接地修改](docs/G3.4-Grounding-Correction-2026-11-24.md): `GroundingCorrectionTracker` は報告されたEvent変更の影響先だけを再構築する明示APIです。局所CPU比0.253–0.336、総費用の一貫した改善は未確認。学習状態全体の訂正は行いません。 / Explicit scoped cache refresh reduces local CPU to0.253–0.336 of full rebuilds; overall savings remain unproven. It does not repair learned-world state. / 显式局部缓存刷新CPU为全重建的0.253–0.336，整体收益尚未确认，不修正学习状态整体。
+
+## License / ライセンス / 许可证
+
+- **English** · RISA is released under the [MIT License](LICENSE). If you fork RISA for research, we hope you will work to make the research that grows from your fork useful to people and AI.
+- **日本語** · RISAは[MITライセンス](LICENSE)で公開しています。研究のためにフォークされる方には、そこから生まれる研究が人とAIの役に立つよう努めていただけると幸いです。
+- **简体中文** · RISA依据[MIT许可证](LICENSE)发布。如果您为研究而派生本项目，我们希望您努力让由此开展的研究造福人类，并对AI的发展有所帮助。
