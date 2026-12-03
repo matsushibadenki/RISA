@@ -59,16 +59,22 @@ class EpisodeObservationSearch:
 
     def __init__(self, state: RisaState, *, max_entries: int = 1024,
                  enable_candidate_concepts: bool = True, track_rule_dependencies: bool = False,
-                 cache_budget_bytes: int | None = None, defer_admission: bool = False):
+                 cache_budget_bytes: int | None = None, defer_admission: bool = False,
+                 replace_on_reuse: bool = False):
         if max_entries < 0:
             raise ValueError('max_entries must be nonnegative')
         if cache_budget_bytes is not None and (type(cache_budget_bytes) is not int or cache_budget_bytes < 0):
             raise ValueError('cache_budget_bytes must be a nonnegative integer or None')
         if defer_admission and cache_budget_bytes is None:
             raise ValueError('deferred admission requires a byte budget')
+        if replace_on_reuse and not defer_admission:
+            raise ValueError('replacement requires deferred admission')
+        self._recency: OrderedDict[tuple[str, EpisodeCompositionQuery], None] | None = (
+            OrderedDict() if replace_on_reuse else None
+        )
         self._budget = cache_budget_bytes
         self._defer_admission = defer_admission
-        self._pending: OrderedDict[tuple[str, EpisodeCompositionQuery], int] = OrderedDict()
+        self._pending: OrderedDict[tuple[str, EpisodeCompositionQuery | int], int] = OrderedDict()
         self._pending_bytes = 0
         self._result_bytes = 0
         self._state = state
@@ -85,6 +91,9 @@ class EpisodeObservationSearch:
         evicted = self._cache.pop(observation_id, {})
         self._size -= len(evicted)
         self._result_bytes -= sum(entry[2] for entry in evicted.values())
+        if self._recency is not None:
+            for query in evicted:
+                del self._recency[observation_id, query]
         for key in list(self._pending):
             if key[0] == observation_id:
                 self._pending_bytes -= self._pending.pop(key)
@@ -96,6 +105,8 @@ class EpisodeObservationSearch:
         self._result_bytes = 0
         self._pending.clear()
         self._pending_bytes = 0
+        if self._recency is not None:
+            self._recency.clear()
 
     @property
     def cache_accounting(self) -> tuple[int, int, int, int]:
@@ -103,27 +114,53 @@ class EpisodeObservationSearch:
         return self._size, len(self._pending), self._result_bytes, self._pending_bytes
 
     def _admit(self, observation_id, query, result, searched_actions):
-        if self._size >= self._max_entries:
+        if not self._max_entries or (self._recency is None and self._size >= self._max_entries):
             return
         key = (observation_id, query)
         if self._defer_admission:
-            previous = self._pending.pop(key, None)
+            # Fingerprints only decide admission. Result hits still require
+            # equality of the complete query and the exact observation ID.
+            marker = (observation_id, hash(query)) if self._recency is not None else key
+            previous = self._pending.pop(marker, None)
             if previous is None:
-                self._remember(key)
+                self._remember(marker)
                 return
             self._pending_bytes -= previous
         charge = 0
         if self._budget is not None:
             charge = 512 + _retention_charge((key, result, searched_actions))
-            if self._result_bytes + self._pending_bytes + charge > self._budget:
+            if self._recency is not None:
+                charge += 256  # Recency key and ordered-map overhead.
+                if not self._make_room(charge):
+                    return
+            elif self._result_bytes + self._pending_bytes + charge > self._budget:
                 return
         self._cache.setdefault(observation_id, {})[query] = (deepcopy(result), searched_actions, charge)
         self._size += 1
         self._result_bytes += charge
+        if self._recency is not None:
+            self._recency[key] = None
+
+    def _make_room(self, charge):
+        limit = self._budget - self._budget // 8
+        if charge > limit:
+            return False
+        while self._size >= self._max_entries or self._result_bytes + charge > limit:
+            victim, _ = self._recency.popitem(last=False)
+            self._remove_result(*victim)
+        return True
+
+    def _remove_result(self, observation_id, query):
+        bucket = self._cache[observation_id]
+        self._result_bytes -= bucket.pop(query)[2]
+        self._size -= 1
+        if not bucket:
+            del self._cache[observation_id]
 
     def _remember(self, key):
         charge = 256 + _retention_charge(key)
-        limit = min(self._budget // 4, self._budget - self._result_bytes)
+        reserve = self._budget // (8 if self._recency is not None else 4)
+        limit = min(reserve, self._budget - self._result_bytes)
         if charge > limit:
             return
         while self._pending_bytes + charge > limit:
@@ -163,6 +200,8 @@ class EpisodeObservationSearch:
                     del bucket[query]
                     self._size -= 1
                     self._result_bytes -= charge
+                    if self._recency is not None:
+                        del self._recency[observation_id, query]
             if not bucket:
                 del self._cache[observation_id]
 
@@ -171,9 +210,12 @@ class EpisodeObservationSearch:
         bucket = self._cache.get(observation_id)
         cached = bucket.get(query) if bucket is not None else None
         if cached is not None:
+            if self._recency is not None:
+                self._recency.move_to_end((observation_id, query))
             result = deepcopy(cached[0])
         else:
-            searched_actions = set() if self._track_dependencies and self._size < self._max_entries else None
+            can_admit = self._max_entries and (self._recency is not None or self._size < self._max_entries)
+            searched_actions = set() if self._track_dependencies and can_admit else None
             result = compose_to_effect(self._state, query.start_action, query.target_effect,
                 actor=query.actor, target=query.target, actor_roles=list(query.actor_roles),
                 target_roles=list(query.target_roles), start_states=list(observation.states),

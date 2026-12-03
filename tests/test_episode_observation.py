@@ -110,3 +110,68 @@ def test_byte_budget_includes_waiting_markers_and_result_payload(monkeypatch):
         assert marker_bytes <= 2048
     search.query('obs', queries[-1])
     assert search.cache_accounting[0] == 0
+
+
+def test_replacement_requires_reuse_and_evicts_least_recent_result(monkeypatch):
+    calls = []
+
+    def planner(_state, action, effect, **_):
+        calls.append(action)
+        return CompositionResult(effect, primitive_ids=[action])
+
+    monkeypatch.setattr(episode_observation, 'compose_to_effect', planner)
+    search = EpisodeObservationSearch(RisaState(), max_entries=2, cache_budget_bytes=16384,
+                                      defer_admission=True, replace_on_reuse=True)
+    search.replace('obs', IntermediateObservation(()))
+    old, recent, new = [EpisodeCompositionQuery(action, 'done', 'a', 'b', (), ())
+                        for action in ('old', 'recent', 'new')]
+    for query in (old, old, recent, recent, old, new):
+        search.query('obs', query)
+    assert calls == ['old', 'old', 'recent', 'recent', 'new']
+    assert search.cache_accounting[:2] == (2, 1)
+    search.query('obs', new)
+    search.query('obs', old)
+    search.query('obs', recent)
+    assert calls == ['old', 'old', 'recent', 'recent', 'new', 'new', 'recent']
+    _, _, results, markers = search.cache_accounting
+    assert results + markers <= 16384
+    search.replace('obs', IntermediateObservation(('corrected',)))
+    assert search.cache_accounting == (0, 0, 0, 0)
+    search.query('obs', new)
+    search.query('obs', new)
+    search.clear()
+    assert search.cache_accounting == (0, 0, 0, 0)
+
+
+def test_oversized_replacement_preserves_existing_result(monkeypatch):
+    calls = []
+
+    def planner(_state, action, effect, **_):
+        calls.append(action)
+        return CompositionResult(effect, explanation='x' * 20000 if action == 'large' else '')
+
+    monkeypatch.setattr(episode_observation, 'compose_to_effect', planner)
+    search = EpisodeObservationSearch(RisaState(), cache_budget_bytes=12288, defer_admission=True,
+                                      replace_on_reuse=True)
+    search.replace('obs', IntermediateObservation(()))
+    small, large = [EpisodeCompositionQuery(action, 'done', 'a', 'b', (), ())
+                    for action in ('small', 'large')]
+    for query in (small, small, large, large, small):
+        search.query('obs', query)
+    assert calls == ['small', 'small', 'large', 'large']
+    assert search.cache_accounting[0] == 1
+
+
+def test_marker_collision_cannot_return_another_query_result(monkeypatch):
+    def planner(_state, action, effect, **_):
+        return CompositionResult(effect, primitive_ids=[action])
+
+    monkeypatch.setattr(EpisodeCompositionQuery, '__hash__', lambda _: 7)
+    monkeypatch.setattr(episode_observation, 'compose_to_effect', planner)
+    search = EpisodeObservationSearch(RisaState(), cache_budget_bytes=16384, defer_admission=True,
+                                      replace_on_reuse=True)
+    search.replace('obs', IntermediateObservation(()))
+    first, second = [EpisodeCompositionQuery(action, 'done', 'a', 'b', (), ())
+                     for action in ('first', 'second')]
+    for query in (first, second, first, second, first):
+        assert search.query('obs', query).result.primitive_ids == [query.start_action]

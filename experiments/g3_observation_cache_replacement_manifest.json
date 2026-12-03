@@ -1,0 +1,13 @@
+{
+  "worlds": [
+    {"seed": 7103, "groups": 3, "training_episodes": 16, "observations": 48, "budget_bytes": 24576, "shift_windows": 6, "return_windows": 0},
+    {"seed": 7237, "groups": 3, "training_episodes": 16, "observations": 48, "budget_bytes": 32768, "shift_windows": 1, "return_windows": 5}
+  ],
+  "warm_windows": 2,
+  "shift_hot_keys": 3,
+  "requests_per_window": 48,
+  "cold_prefixes": 4,
+  "rounds": 4,
+  "hash_seeds": [0, 42],
+  "policy": "Both policies reach result admission pressure from repeated incumbent queries before the hotspot switches. One world sustains the shift; the other returns after a single window. Hold requests, total byte budgets, learned state, planner, and persistence constant. Save and cold-load at the end of the shift/return trajectory. Compare total and replacement CPU, retained memory and cumulative cold-query cost. Adopt only as an explicit option if exact and beneficial on the sustained workload."
+}

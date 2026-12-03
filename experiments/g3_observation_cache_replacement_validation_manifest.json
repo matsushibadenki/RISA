@@ -1,0 +1,13 @@
+{
+  "worlds": [
+    {"seed": 7411, "groups": 3, "training_episodes": 16, "observations": 48, "budget_bytes": 24576, "shift_windows": 6, "return_windows": 0},
+    {"seed": 7529, "groups": 3, "training_episodes": 16, "observations": 48, "budget_bytes": 32768, "shift_windows": 1, "return_windows": 5}
+  ],
+  "warm_windows": 2,
+  "shift_hot_keys": 3,
+  "requests_per_window": 48,
+  "cold_prefixes": 4,
+  "rounds": 4,
+  "hash_seeds": [0, 42],
+  "policy": "Independent validation of compact replacement markers after the development reserve reduced effective result capacity. Retain full query equality for cached results. Charge one eighth of the common budget at most for compact markers. Use the same frozen stream recipe and adopt only with exactness and replicated post-shift CPU savings."
+}
