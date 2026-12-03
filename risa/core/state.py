@@ -124,7 +124,7 @@ class RisaState:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "RisaState":
+    def from_dict(cls, data: dict, *, _share_event_readouts: bool = True) -> "RisaState":
         schema_version = int(data.get("schema_version", 1))
         if schema_version > CURRENT_SCHEMA_VERSION:
             raise ValueError(
@@ -241,7 +241,7 @@ class RisaState:
             state.events_by_id[key] = Event(**event_data)
         from risa.engine.event_order import rebuild_event_order
 
-        rebuild_event_order(state)
+        ordered_events = rebuild_event_order(state)
         state.prediction_validation_stats = data.get("prediction_validation_stats", {})
         state.prediction_competition_stats = data.get("prediction_competition_stats", {})
         state.event_primitive_ids = data.get("event_primitive_ids", {})
@@ -274,12 +274,28 @@ class RisaState:
         state.compacted_role_readouts = dict(data.get("compacted_role_readouts", {}))
         from risa.engine.evidence import index_event_evidence
 
-        for event in state.events_by_id.values():
-            index_event_evidence(state, event)
+        readouts = None
+        if _share_event_readouts:
+            from risa.engine.restore_readouts import RestoreReadoutBuilder
+
+            readouts = {}
+            prepare_readout = RestoreReadoutBuilder(state.target_role_readout_hops)
+            for event in state.events_by_id.values():
+                readout = prepare_readout(event)
+                # Some legacy snapshots reuse an Event ID under different keys.
+                readouts[id(event)] = readout
+                index_event_evidence(state, event, readout)
+            del prepare_readout
+        else:
+            for event in state.events_by_id.values():
+                index_event_evidence(state, event)
         if state.events_by_id:
             from risa.engine.prediction_indexes import rebuild_prediction_indexes
 
-            rebuild_prediction_indexes(state)
+            if readouts is None:
+                rebuild_prediction_indexes(state)
+            else:
+                rebuild_prediction_indexes(state, ordered_events=ordered_events, readouts=readouts)
             if isinstance(candidate_evaluations, dict):
                 from risa.engine.candidate_discovery import (
                     _candidate_lineage_fingerprint,
@@ -287,7 +303,7 @@ class RisaState:
                 )
 
                 state.unnamed_concept_candidates = {}
-                discover_unnamed_candidates(state)
+                discover_unnamed_candidates(state, readouts=readouts)
                 for candidate_id, candidate in sorted(
                     derived_candidates.items(),
                     key=lambda item: (item[1].derivation_generation, item[0]),

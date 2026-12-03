@@ -56,7 +56,7 @@ def worker(args):
         from risa.engine import prediction_indexes
         from experiments.references.prediction_indexes_before_20261007 import rebuild_prediction_indexes
 
-        prediction_indexes.rebuild_prediction_indexes = rebuild_prediction_indexes
+        prediction_indexes.rebuild_prediction_indexes = lambda state, **_: rebuild_prediction_indexes(state)
     state = load_state(args.fixture)
     if args.implementation == 'event-before':
         import risa.core.state as state_module

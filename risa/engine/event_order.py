@@ -27,13 +27,10 @@ def index_event_order(state: RisaState, event: Event) -> None:
     state.event_order.insert(position, event.id)
 
 
-def rebuild_event_order(state: RisaState) -> None:
-    state.event_order = [
-        event.id
-        for event in sorted(
-            state.events_by_id.values(), key=lambda item: (item.timestamp, item.id)
-        )
-    ]
+def rebuild_event_order(state: RisaState) -> list[Event]:
+    ordered = sorted(state.events_by_id.values(), key=lambda item: (item.timestamp, item.id))
+    state.event_order = [event.id for event in ordered]
+    return ordered
 
 
 def replay_event_window(

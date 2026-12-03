@@ -8,6 +8,7 @@ from typing import Callable
 from risa.core.models import Event, UnnamedConceptCandidate
 from risa.core.state import RisaState
 from risa.engine.graph_builder import normalize_label
+from risa.engine.restore_readouts import RestoreReadout
 from risa.engine.role_induction import (
     effective_event_actor_roles,
     effective_event_entity_role_bindings,
@@ -26,6 +27,7 @@ def discover_unnamed_candidates(
     extension_validator: Callable[
         [RisaState, UnnamedConceptCandidate, UnnamedConceptCandidate], bool
     ] | None = None,
+    readouts: dict[int, RestoreReadout] | None = None,
 ) -> dict[str, UnnamedConceptCandidate]:
     """Propose cross-target schemas from primary Event evidence only."""
     previous_candidates = state.unnamed_concept_candidates
@@ -40,18 +42,28 @@ def discover_unnamed_candidates(
         and not event.source.startswith(("derived:", "replay:"))
     ]
     event_roles, induced_role_metadata = _single_transition_role_assignments(
-        eligible_events, context_conditioned=state.context_conditioned_role_refinement
+        eligible_events, context_conditioned=state.context_conditioned_role_refinement,
+        readouts=readouts,
     )
+
+    def effects(event):
+        return (readouts[id(event)].effects if readouts is not None
+                else _normalized_tuple(event.observed_effects))
+
+    def target(event):
+        return (readouts[id(event)].target if readouts is not None
+                else normalize_label(event.target or ""))
+
     for event in eligible_events:
-        action = normalize_label(event.action)
-        outcome = tuple(sorted({normalize_label(item) for item in event.observed_effects}))
+        action = readouts[id(event)].action if readouts is not None else normalize_label(event.action)
+        outcome = effects(event)
         for role in event_roles.get(event.id, []):
             groups[(action, role, outcome)].append(event)
             all_by_action_role[(action, role)].append(event)
 
     candidates: dict[str, UnnamedConceptCandidate] = {}
     for (action, role, outcome), events in sorted(groups.items()):
-        targets = {normalize_label(event.target or "") for event in events}
+        targets = {target(event) for event in events}
         sources = {event.source for event in events}
         episodes = {event.episode_id for event in events}
         if len(targets) < 2 or len(sources) < 2 or len(episodes) < 2:
@@ -61,11 +73,11 @@ def discover_unnamed_candidates(
         counterexamples = [
             event
             for event in all_by_action_role[(action, role)]
-            if tuple(sorted({normalize_label(item) for item in event.observed_effects})) != outcome
+            if effects(event) != outcome
         ]
         concrete_length = sum(
             len(action)
-            + len(normalize_label(event.target or ""))
+            + len(target(event))
             + len(role)
             + sum(len(effect) for effect in outcome)
             for event in events
@@ -100,10 +112,13 @@ def discover_unnamed_candidates(
             counterexample_event_ids=sorted(event.id for event in counterexamples),
             source_diversity=len(sources),
             episode_diversity=len(episodes),
-            actor_diversity=len({normalize_label(event.actor) for event in events}),
+            actor_diversity=len({readouts[id(event)].actor if readouts is not None
+                                 else normalize_label(event.actor) for event in events}),
             target_diversity=len(targets),
             context_diversity=len(
-                {tuple(sorted(normalize_label(tag) for tag in event.context_tags)) for event in events}
+                {readouts[id(event)].context_tags if readouts is not None
+                 else tuple(sorted(normalize_label(tag) for tag in event.context_tags))
+                 for event in events}
             ),
             description_length_delta=concrete_length - schema_length,
             reconstruction_gain=round(len(events) / (len(events) + len(counterexamples)), 6),
@@ -299,6 +314,7 @@ def _matching_parent_semantics(
 
 def _single_transition_role_assignments(
     events: list[Event], *, context_conditioned: bool = False,
+    readouts: dict[int, RestoreReadout] | None = None,
 ) -> tuple[dict[str, list[str]], dict[str, dict[str, object]]]:
     """Refine induced roles on global or opt-in within-context collisions.
 
@@ -317,14 +333,18 @@ def _single_transition_role_assignments(
     contexts: dict[str, tuple[str, ...]] = {}
     base_outcomes: dict[tuple[str, str, tuple[str, ...]], set[tuple[str, ...]]] = defaultdict(set)
     for event in events:
-        action = normalize_label(event.action)
-        outcome = _normalized_tuple(event.observed_effects)
+        readout = readouts[id(event)] if readouts is not None else None
+        action = readout.action if readout is not None else normalize_label(event.action)
+        outcome = readout.effects if readout is not None else _normalized_tuple(event.observed_effects)
         supplied = sorted(
             {normalize_label(role) for role in event.target_roles if normalize_label(role)}
         )
         hierarchy = [] if supplied else induced_target_role_hierarchy(event)
         records[event.id] = (action, outcome, supplied, hierarchy)
-        context = _normalized_tuple(event.context_tags) if context_conditioned else ()
+        context = ()
+        if context_conditioned:
+            context = (tuple(dict.fromkeys(readout.context_tags)) if readout is not None
+                       else _normalized_tuple(event.context_tags))
         contexts[event.id] = context
         if hierarchy:
             base_outcomes[(action, hierarchy[0][0], context)].add(outcome)

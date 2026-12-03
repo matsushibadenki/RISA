@@ -4,21 +4,28 @@ from risa.core.models import Event
 from risa.core.state import RisaState
 from risa.engine.graph_builder import normalize_label
 from risa.engine.role_induction import event_readout_target_roles
+from risa.engine.restore_readouts import RestoreReadout
 
 
-def index_event_evidence(state: RisaState, event: Event) -> None:
-    action = normalize_label(event.action)
-    actor = normalize_label(event.actor)
-    target = normalize_label(event.target or "")
-    context = _context_key(event.context_tags)
-    index_applicability_evidence(state, event)
+def index_event_evidence(state: RisaState, event: Event, readout: RestoreReadout | None = None) -> None:
+    if readout is None:
+        action = normalize_label(event.action)
+        actor = normalize_label(event.actor)
+        target = normalize_label(event.target or "")
+        context = _context_key(event.context_tags)
+        roles = event_readout_target_roles(event, state.target_role_readout_hops)
+        effects = sorted({normalize_label(item) for item in event.observed_effects})
+    else:
+        action, actor, target, _, context, effects, roles = readout
+    if event.before_state_observed:
+        _append(state, f"applicability:{action}", event.id)
     _append(state, f"action:{action}:context:{context}", event.id)
     _append(state, f"actor:{actor}:action:{action}:context:{context}", event.id)
     if target:
         _append(state, f"target:{target}:action:{action}:context:{context}", event.id)
-    for role in event_readout_target_roles(event, state.target_role_readout_hops):
+    for role in roles:
         _append(state, f"target_role:{role}:action:{action}:context:{context}", event.id)
-    for effect in sorted({normalize_label(item) for item in event.observed_effects}):
+    for effect in effects:
         _append(state, f"action:{action}:effect:{effect}:context:{context}", event.id)
 
 

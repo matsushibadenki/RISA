@@ -22,7 +22,7 @@ from experiments.persistence_optimization import summarize
 
 def worker(args):
     if args.implementation == 'before':
-        prediction_indexes.rebuild_prediction_indexes = before.rebuild_prediction_indexes
+        prediction_indexes.rebuild_prediction_indexes = lambda state, **_: before.rebuild_prediction_indexes(state)
     if args.case == 'cold-load':
         if not (args.fixture / 'state.json').is_file():
             raise ValueError('missing prepared fixture')

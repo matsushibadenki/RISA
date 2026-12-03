@@ -179,3 +179,24 @@ def test_failed_cached_save_does_not_promote_unwritten_bytes(tmp_path):
     profile = {}
     persistence.save_state(state, tmp_path, validation_cache=cache, profile=profile)
     assert "new_restore" in profile and "backup_hit" in profile
+
+
+def test_shared_restore_preserves_duplicate_event_ids_and_bucket_order():
+    first = Event("duplicate", 1, " Actor ", "Do Work", target=" First ",
+                  before_state_observed=True, target_roles=["Unit", " Unit "],
+                  context_tags=["Inside", " inside "], observed_effects=["Done", " DONE "])
+    second = Event("duplicate", 1, " Actor ", "Do Work", target="Second",
+                   before_state_observed=True, target_roles=["Other"],
+                   context_tags=["Inside"], observed_effects=["Later"])
+    third = Event("silent", 0, "actor", "Do Work", target="first",
+                  before_state_observed=True, target_roles=["Unit"])
+    data = {"events": {"z-key": first.to_dict(), "a-key": second.to_dict(), "no-effect": third.to_dict()},
+            "candidate_evaluations": {}}
+    separate = RisaState.from_dict(data, _share_event_readouts=False)
+    shared = RisaState.from_dict(data)
+    assert shared.event_order == separate.event_order == ["silent", "duplicate", "duplicate"]
+    assert shared.evidence_index == separate.evidence_index
+    assert shared.evidence_index["applicability:do_work"] == ["duplicate", "silent"]
+    assert shared.activation_index == separate.activation_index
+    assert shared.action_target_role_context_effect_counts == separate.action_target_role_context_effect_counts
+    assert shared.to_dict() == separate.to_dict()

@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+from risa.core.models import Event
 from risa.core.state import RisaState
 from risa.engine.graph_builder import normalize_label
 from risa.engine.role_induction import event_readout_target_roles
+from risa.engine.restore_readouts import RestoreReadout
 
 
-def rebuild_prediction_indexes(state: RisaState) -> None:
+def rebuild_prediction_indexes(
+    state: RisaState, *, ordered_events: list[Event] | None = None,
+    readouts: dict[int, RestoreReadout] | None = None,
+) -> None:
     """Rebuild deterministic prediction read models from immutable Events."""
     state.actor_action_effect_counts.clear()
     state.action_effect_counts.clear()
@@ -18,20 +23,25 @@ def rebuild_prediction_indexes(state: RisaState) -> None:
     # Temporary membership sets only for large buckets; discarded after rebuild.
     activation_membership: dict[str, set[str]] = {}
 
-    for event in sorted(
-        state.events_by_id.values(), key=lambda item: (item.timestamp, item.id)
-    ):
-        actor = normalize_label(event.actor)
-        action = normalize_label(event.action)
-        target = normalize_label(event.target or "")
-        context = (
-            "|".join(sorted(normalize_label(tag) for tag in event.context_tags))
-            or "__no_context__"
-        )
-        effects = sorted({normalize_label(effect) for effect in event.observed_effects})
-        if not effects:
-            continue
-        roles = event_readout_target_roles(event, state.target_role_readout_hops)
+    if ordered_events is None:
+        ordered_events = sorted(state.events_by_id.values(), key=lambda item: (item.timestamp, item.id))
+    for event in ordered_events:
+        if readouts is None:
+            actor = normalize_label(event.actor)
+            action = normalize_label(event.action)
+            target = normalize_label(event.target or "")
+            context = (
+                "|".join(sorted(normalize_label(tag) for tag in event.context_tags))
+                or "__no_context__"
+            )
+            effects = sorted({normalize_label(effect) for effect in event.observed_effects})
+            if not effects:
+                continue
+            roles = event_readout_target_roles(event, state.target_role_readout_hops)
+        else:
+            action, actor, target, _, context, effects, roles = readouts[id(event)]
+            if not effects:
+                continue
         activation_keys = (
             f"actor_action:{actor}:{action}",
             f"actor:{actor}",
