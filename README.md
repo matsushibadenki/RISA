@@ -53,7 +53,7 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **简体中文。** RISA是结果可回溯至证据的世界模型研究平台。共享资源实验在更正与保存恢复后保留完整状态、证据和观测版本，实测总CPU降低14.1–77.8%。仅替换中间观测时，依赖凭证的正确数从128/128降至0/128；凭证无关规则的两组均为128/128。主要待解问题是，学习结构能否超过保留依赖的强表基线，提高未见组合成功率，同时减少边际存储及搜索成本。G3.2未发现适应优势，以往G3.4对照无候选获采纳。优先使用相同规划器测量独立world的增长曲线，性能工作聚焦实测主要开销。
 
-**G3.4 update / 追試結果 / 复测结果.** At 96 training Events, all three arms solved 32/32 valid unseen paths with zero false accepts. The candidate gate rejected all 12 scored proposals, and the factorized table reached the same final quality with a smaller snapshot. / 96 Eventで3方式とも未知の正例32/32、誤受理0でした。評価した候補12件は全て棄却され、因子化表は同じ最終品質をより小さい保存量で達成しました。 / 96个训练Event时三个方案均解出32/32个未见正例，误接受为零。12次候选评估均被拒绝，因子化表以较小快照达到相同最终质量。
+**G3.4 update / 追試結果 / 复测结果.** With action coverage held equal, the factorized table solved all valid unseen paths at 48 Events and RISA at 96. Neither candidate enabling nor two-step macro transfer showed a candidate gain. The three arms had zero false accepts. / action族を均等に提示した追試では、未知の正例を因子化表は48 Event、RISAは96 Eventで全件解決しました。候補の追加利得は2段macroでも確認されず、全方式で誤受理0でした。 / 动作族均衡时，因子化表在48 Event、RISA在96 Event解出所有未见正例。两步宏同样无候选增益，各方案误接受为零。 [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
 
 [Shared-resource replay / 共有資源再生 / 共享资源重放](docs/G3.4-Shared-Resource-Replay-2026-12-04.md) · [Episode observation / 途中観測 / 中间观测](docs/G3.4-Episode-Observation-2026-12-03.md) · [Independent growth / 独立成長曲線 / 独立增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md)
 

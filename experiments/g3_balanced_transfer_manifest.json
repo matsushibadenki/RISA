@@ -1,0 +1,10 @@
+{
+  "worlds": [{"seed": 16103, "rule": "independent"}, {"seed": 16217, "rule": "coupled"}, {"seed": 16319, "rule": "independent"}, {"seed": 16427, "rule": "coupled"}],
+  "checkpoints": [8, 16, 32],
+  "families": 4,
+  "balanced": true,
+  "minimum_gain": 0.05,
+  "bootstrap_samples": 1200,
+  "maximum_false_accepts": 0,
+  "policy": "Round-robin families; both diagonal branches observed in every family before first measurement. Score novel crossed three-step paths and a separate two-step macro transfer panel on unseen bindings, with role, identity and resource negatives. Fresh seeds, identical planner and frozen adoption gate. Compare work and canonical persistence under each arm."
+}

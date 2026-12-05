@@ -18,7 +18,7 @@ def test_work_is_reset_and_does_not_change_result_or_learned_state():
     assert 'stale' not in work
     assert work['expanded_nodes'] == 2
     assert work['primitive_scan_count'] == 4
-    assert work['transition_checks'] == 4
+    assert work['transition_checks'] == 2
     assert work['grounding_event_reads'] > 0
     old = dict(work)
     compose_to_effect(state, 'prime', 'done', **kwargs, search_diagnostics=work)

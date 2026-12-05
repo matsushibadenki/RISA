@@ -21,7 +21,7 @@ from risa.engine.runtime import TrainingOptions, train_events
 MANIFEST = Path(__file__).with_name('g3_independent_growth_manifest.json')
 
 
-def fixture(spec, families):
+def fixture(spec, families, *, balanced=False):
     seed, rule = spec['seed'], spec['rule']
     episodes = []
     for i in range(8 * families):
@@ -35,6 +35,22 @@ def fixture(spec, families):
             panels.append(dict(row, id=f"measure:{i}:{row['id']}", actor=f"measure:{i}:{row['actor']}",
                 target=f"measure:{i}:{row['target']}", start_action=f"g{i}_{row['start_action']}",
                 goal=f"g{i}_{row['goal']}"))
+    if balanced:
+        episodes = [episodes[family * 8 + repeat] for repeat in range(8) for family in range(families)]
+        # Reassign timestamps to actual delivery order while preserving each episode.
+        episodes = [[replace(event, timestamp=i * 3 + j + 1) for j, event in enumerate(episode)]
+                    for i, episode in enumerate(episodes)]
+        macro = []
+        for case in panels:
+            if case['category'] not in ('seen_path', 'wrong_identity', 'crossed_roles', 'shared_resource'):
+                continue
+            kind = case['category']
+            actor = 'macro:' + case['actor']
+            macro.append(dict(case, id='macro:' + case['id'], actor=actor,
+                target='macro:' + case['target'], category='macro_transfer', max_steps=2,
+                goal='ready', energy=1 if kind == 'shared_resource' else 2,
+                expected=kind == 'seen_path'))
+        panels += macro
     return episodes, panels
 
 
@@ -145,15 +161,20 @@ def measure(state, cases, candidates):
             counts['unseen_correct'] += accepted == case['expected']
             counts['unseen_valid'] += case['expected']
             counts['unseen_solved'] += accepted and case['expected']
+        if case['category'] == 'macro_transfer':
+            counts['macro_cases'] += 1
+            counts['macro_correct'] += accepted == case['expected']
+            counts['macro_false_accepts'] += accepted and not case['expected']
         results.append(answer.to_dict())
     return dict(scores=dict(counts), work=dict(work), search_cpu=search_cpu), results
 
 
 def evaluate(manifest):
     rows = []
+    balanced = manifest.get('balanced', False)
     for spec in manifest['worlds']:
         state, prior = RisaState(), 0
-        episodes, cases = fixture(spec, manifest['families'])
+        episodes, cases = fixture(spec, manifest['families'], balanced=balanced)
         assert not {r['actor'] for r in cases} & {e.actor for ep in episodes for e in ep}
         recorded_paths = {tuple(event.action for event in episode) for episode in episodes}
         for case in cases:
@@ -162,6 +183,9 @@ def evaluate(manifest):
                 crossed = (case['start_action'], family + '_bridge', family + '_finish_' + case['finish'])
                 assert crossed not in recorded_paths
         for checkpoint in manifest['checkpoints']:
+            if balanced:
+                coverage = Counter(ep[0].action.split('_', 1)[0] for ep in episodes[:checkpoint])
+                assert len(coverage) == manifest['families'] and len(set(coverage.values())) == 1
             train_events(state, [e for ep in episodes[prior:checkpoint] for e in ep],
                          TrainingOptions(enable_metabolism=False, enable_replay=False))
             prior = checkpoint
@@ -183,13 +207,14 @@ def evaluate(manifest):
                     assert before == path.read_bytes()
                     data, results = measure(model, cases, enabled)
                     assert results == measure(restored, cases, enabled)[1]
-                    metrics[arm] = dict(data, stored_bytes=len(before),
+                    metrics[arm] = dict(data, stored_bytes=len(before), snapshot_sha256=sha256(before).hexdigest(),
+                                        result_sha256=sha256(json.dumps(results, sort_keys=True).encode()).hexdigest(),
                                         primitives=len(model.structural_primitives))
             rows.append(dict(spec=spec, episodes=checkpoint, events=checkpoint*3, cases=len(cases),
                              adopted=sum(c.lifecycle_status=='adopted' for c in state.unnamed_concept_candidates.values()),
                              adoption=adoption, arms=metrics))
     assert all(any(r['adoption']['applicable'] for r in rows if r['spec']==spec) for spec in manifest['worlds'])
-    assert all(r['arms']['off']['scores']['correct'] < r['cases']
+    assert balanced or all(r['arms']['off']['scores']['correct'] < r['cases']
                for r in rows if r['episodes']==manifest['checkpoints'][0])
     return dict(manifest=manifest, rows=rows)
 
@@ -197,5 +222,6 @@ def evaluate(manifest):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--manifest', type=Path, default=MANIFEST)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(evaluate(json.loads(MANIFEST.read_text())), sort_keys=True, separators=(',', ':'))+'\n')
+    args.output.write_text(json.dumps(evaluate(json.loads(args.manifest.read_text())), sort_keys=True, separators=(',', ':'))+'\n')

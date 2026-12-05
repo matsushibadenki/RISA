@@ -5,6 +5,7 @@ from collections import deque
 from risa.core.models import (
     CompositionResult,
     StructuralPrimitive,
+    TransitionApplication,
     UnnamedConceptCandidate,
 )
 from risa.core.state import RisaState
@@ -240,6 +241,7 @@ def compose_to_effect(
         if _searched_actions is not None:
             _searched_actions.add(current_action)
         _count_search(search_diagnostics, "expanded_nodes")
+        applications: dict[int, TransitionApplication] = {}
         for primitive in _adopted_primitives_for_action(
             state,
             current_action,
@@ -252,6 +254,7 @@ def compose_to_effect(
             search_diagnostics=search_diagnostics,
             use_grounding_index=use_grounding_index,
             enable_candidate_concepts=enable_candidate_concepts,
+            applications=applications,
         ):
             primitive_score = _primitive_score(primitive, context)
             produced_states = sorted(primitive.produced_states)
@@ -265,13 +268,11 @@ def compose_to_effect(
                 ],
             ]
             next_score = score * primitive_score
-            application = _counted_transition(
-                state,
-                primitive,
-                available_states,
-                available_variables,
-                search_diagnostics,
-            )
+            application = applications.get(id(primitive))
+            if application is None:
+                application = _counted_transition(
+                    state, primitive, available_states, available_variables, search_diagnostics
+                )
             if application is None:
                 continue
             next_states = {f"state:{state_name}" for state_name in application.resulting_states}
@@ -614,25 +615,28 @@ def _adopted_primitives_for_action(
     enable_candidate_concepts: bool = True,
     search_diagnostics: dict[str, int] | None = None,
     use_grounding_index: bool = False,
+    applications: dict[int, TransitionApplication] | None = None,
 ) -> list[StructuralPrimitive]:
     _count_search(search_diagnostics, "primitive_scan_count", len(state.structural_primitives))
     input_condition = f"process:{action}"
-    primitives = [
-        primitive
-        for primitive in state.structural_primitives.values()
-        if (primitive.adopted or (include_supported_alternatives and _is_supported_alternative(primitive)))
-        and input_condition in primitive.input_conditions
-        and _primitive_actor_binding_matches(state, primitive, actor_roles or [], actor, target, target_roles or [], search_diagnostics, use_grounding_index)
-        and (not require_target_grounding or _primitive_target_role_matches(state, primitive, target_roles or [], search_diagnostics, use_grounding_index))
-        and _counted_transition(
-            state,
-            primitive,
-            available_states,
-            available_variables,
-            search_diagnostics,
-        ) is not None
-        and _context_compatible(primitive.context_tags, context)
-    ]
+    primitives = []
+    for primitive in state.structural_primitives.values():
+        if not (primitive.adopted or (include_supported_alternatives and _is_supported_alternative(primitive))):
+            continue
+        if input_condition not in primitive.input_conditions:
+            continue
+        if not _primitive_actor_binding_matches(state, primitive, actor_roles or [], actor, target,
+                                                target_roles or [], search_diagnostics, use_grounding_index):
+            continue
+        if require_target_grounding and not _primitive_target_role_matches(
+                state, primitive, target_roles or [], search_diagnostics, use_grounding_index):
+            continue
+        application = _counted_transition(state, primitive, available_states, available_variables, search_diagnostics)
+        if application is None or not _context_compatible(primitive.context_tags, context):
+            continue
+        primitives.append(primitive)
+        if applications is not None:
+            applications[id(primitive)] = application
     if enable_candidate_concepts:
         primitives.extend(
             _candidate_primitives_for_action(
