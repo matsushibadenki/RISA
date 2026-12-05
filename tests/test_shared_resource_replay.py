@@ -47,3 +47,23 @@ def test_move_between_components_and_restored_bindings_match_global_replay():
     restored = SharedResourceReplay.from_dict(world, saved, checkpoint_budget_bytes=32768)
     assert restored.to_dict() == saved
     assert restored.states() == full.states()
+
+
+def test_prefix_checkpoint_resumes_after_tail_edit_and_discards_affected_prefix():
+    world, options = setup({'entities': 4, 'component_size': 4})
+    full = GlobalReplay(world, **options)
+    scoped = SharedResourceReplay(world, **options, checkpoint_budget_bytes=8192,
+                                  prefix_budget_bytes=8192, prefix_stride=4)
+    events = [TransitionRecord(str(i), 'e00', i, 'add') for i in range(12)]
+    for event in events:
+        full.submit(event)
+        scoped.submit(event)
+        assert scoped.states() == full.states()
+    for event, expected_visits in ((events[-1], 4), (events[0], 12)):
+        changed = replace(event, revision=1, rule_id='idle')
+        before = scoped.replayed_events
+        scoped.submit(changed)
+        full.submit(changed)
+        assert scoped.states() == full.states()
+        assert scoped.replayed_events - before == expected_visits
+        assert scoped.prefix_bytes <= 8192

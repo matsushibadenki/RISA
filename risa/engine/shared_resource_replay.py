@@ -1,5 +1,7 @@
 """Chronological replay over independent connected components of resource bindings."""
 
+from bisect import bisect_right
+from collections import OrderedDict
 from dataclasses import dataclass
 from sys import getsizeof
 
@@ -21,10 +23,20 @@ class SharedResourceReplay(OrderedTransitionReplay):
     Each connected component is a conservative dependency boundary.
     """
 
+    _incremental_charge = True
+
     def __init__(self, world, *, bindings, pools, initial_states=(), initial_variables=(),
-                 checkpoint_budget_bytes=0):
+                 checkpoint_budget_bytes=0, prefix_budget_bytes=0, prefix_stride=16):
         super().__init__(world, initial_states=initial_states, initial_variables=initial_variables,
                          checkpoint_budget_bytes=checkpoint_budget_bytes)
+        if type(prefix_budget_bytes) is not int or prefix_budget_bytes < 0:
+            raise ValueError('prefix budget must be a nonnegative integer')
+        if type(prefix_stride) is not int or prefix_stride < 1:
+            raise ValueError('prefix stride must be a positive integer')
+        self._prefix_budget = prefix_budget_bytes
+        self._prefix_stride = prefix_stride
+        self._prefixes = OrderedDict()
+        self.prefix_bytes = 0
         self._bindings = {entity: dict(values) for entity, values in bindings.items()}
         self._pools = dict(pools)
         pool_users = {}
@@ -60,6 +72,48 @@ class SharedResourceReplay(OrderedTransitionReplay):
     def _initial_for(self, scope):
         return SharedResourceState((), tuple((pool, self._pools[pool]) for pool in self._scope_pools[scope]))
 
+    def _invalidate_prefixes(self, record, previous):
+        if self._prefixes:
+            affected = {self._scope(record.entity): (record.position, record.event_id)}
+            if previous is not None:
+                scope, key = self._scope(previous.entity), (previous.position, previous.event_id)
+                affected[scope] = min(key, affected.get(scope, key))
+            for scope, key in list(self._prefixes):
+                if scope in affected and key >= affected[scope]:
+                    _, size = self._prefixes.pop((scope, key))
+                    self.prefix_bytes -= size
+
+    def _remember_prefix(self, scope, key, state):
+        size = self._checkpoint_size(scope, state) + 256
+        if size > self._prefix_budget or (scope, key) in self._prefixes:
+            return
+        while self.prefix_bytes + size > self._prefix_budget:
+            _, (_, charge) = self._prefixes.popitem(last=False)
+            self.prefix_bytes -= charge
+        self._prefixes[scope, key] = state, size
+        self.prefix_bytes += size
+
+    def _retain(self, scope, result, *, evict=False):
+        keys = self._by_entity[scope]
+        if self._prefix_budget and len(keys) % self._prefix_stride == 0:
+            self._remember_prefix(scope, keys[-1], result)
+        super()._retain(scope, result, evict=evict)
+
+    def _replay(self, scope, initial, keys):
+        if not self._prefix_budget:
+            return super()._replay(scope, initial, keys)
+        latest = max((key for component, key in self._prefixes if component == scope), default=None)
+        start = 0
+        if latest is not None:
+            initial = self._prefixes[scope, latest][0]
+            start = bisect_right(keys, latest)
+        boundary = len(keys) // self._prefix_stride * self._prefix_stride
+        if start < boundary < len(keys):
+            initial = super()._replay(scope, initial, keys[start:boundary])
+            self._remember_prefix(scope, keys[boundary - 1], initial)
+            start = boundary
+        return super()._replay(scope, initial, keys[start:])
+
     def entity_state(self, entity):
         scope = self._scope(entity)
         result = self._entity_state(scope, evict=True)
@@ -76,12 +130,15 @@ class SharedResourceReplay(OrderedTransitionReplay):
 
     def _apply(self, base, records):
         pools, entities, evidence = dict(base.pools), dict(base.entities), {}
+        charges = {}
+        track_charge = self._incremental_charge and (self._budget or self._prefix_budget)
         for record in records:
             self.replayed_events += 1
             entity = record.entity
             previous = entities.get(entity, self._initial)
             if entity not in evidence:
                 evidence[entity] = list(previous.evidence)
+                charges[entity] = previous._evidence_charge or 0
             bindings = self._bindings[entity]
             variables = dict(previous.variables)
             variables.update((name, pools[pool]) for name, pool in bindings.items())
@@ -92,12 +149,15 @@ class SharedResourceReplay(OrderedTransitionReplay):
                     pools[pool] = outcome.resulting_variables.pop(name)
                 entities[entity] = EntityTransitionState(
                     tuple(outcome.resulting_states), tuple(sorted(outcome.resulting_variables.items())))
-            evidence[entity].append((record.event_id, record.revision, outcome is not None))
+            row = (record.event_id, record.revision, outcome is not None)
+            evidence[entity].append(row)
+            if track_charge:
+                charges[entity] += getsizeof(row) + sum(map(getsizeof, row))
         for entity, trail in evidence.items():
             previous = entities.get(entity, self._initial)
             bindings = self._bindings[entity]
             entities[entity] = EntityTransitionState(previous.states,
-                tuple((name, value) for name, value in previous.variables if name not in bindings), tuple(trail))
+                tuple((name, value) for name, value in previous.variables if name not in bindings), tuple(trail), charges[entity] if track_charge else None)
         return SharedResourceState(tuple(sorted(entities.items())), tuple(sorted(pools.items())))
 
     def _checkpoint_size(self, scope, result):
@@ -111,10 +171,11 @@ class SharedResourceReplay(OrderedTransitionReplay):
                     pools=self._pools.copy())
 
     @classmethod
-    def from_dict(cls, world, payload, *, checkpoint_budget_bytes=0):
+    def from_dict(cls, world, payload, *, checkpoint_budget_bytes=0, prefix_budget_bytes=0, prefix_stride=16):
         replay = cls(world, bindings=payload['bindings'], pools=payload['pools'],
                      initial_states=payload['initial_states'], initial_variables=payload['initial_variables'],
-                     checkpoint_budget_bytes=checkpoint_budget_bytes)
+                     checkpoint_budget_bytes=checkpoint_budget_bytes, prefix_budget_bytes=prefix_budget_bytes,
+                     prefix_stride=prefix_stride)
         for record in payload['records']:
             replay.submit(TransitionRecord(**record))
         return replay

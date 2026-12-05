@@ -1,0 +1,16 @@
+{
+  "seed": 11443,
+  "entities": 16,
+  "length": 192,
+  "component_size": 16,
+  "total_budget": 65536,
+  "stride": 16,
+  "correction_every": 8,
+  "hash_seeds": [
+    0,
+    42
+  ],
+  "rounds": 3,
+  "policy": "Compare same-budget tip and intermediate checkpoints against global replay. Correct near the tail, include late insertion and identical deliveries, verify all prefixes and two cold restores. Independent confirmation with 48 KiB reserved for tips and 16 KiB for prefixes.",
+  "prefix_budget": 16384
+}

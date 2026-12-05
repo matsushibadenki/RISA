@@ -99,7 +99,7 @@ def lifecycle(spec, delivered, factory, budget, directory):
         for clock, value in phase['query'].items():
             metrics.setdefault('query', {}).setdefault(clock, 0.0)
             metrics['query'][clock] += value
-        peak = max(peak, replay.checkpoint_bytes)
+        peak = max(peak, replay.checkpoint_bytes + replay.prefix_bytes)
         if i not in (len(delivered) // 2, len(delivered) - 1):
             continue
         path = directory / str(i)

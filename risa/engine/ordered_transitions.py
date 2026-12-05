@@ -2,7 +2,7 @@
 
 from bisect import insort
 from collections import OrderedDict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from sys import getsizeof
 
 from risa.core.state import RisaState
@@ -28,6 +28,7 @@ class EntityTransitionState:
     variables: tuple[tuple[str, float], ...]
     # The authoritative log supplies the exact rule and entity for each ID.
     evidence: tuple[tuple[str, int, bool], ...] = ()
+    _evidence_charge: int | None = field(default=None, compare=False, repr=False)
 
 
 class OrderedTransitionReplay:
@@ -58,6 +59,9 @@ class OrderedTransitionReplay:
     def _initial_for(self, scope: str):
         return self._initial
 
+    def _invalidate_prefixes(self, record, previous):
+        pass
+
     def submit(self, record: TransitionRecord) -> bool:
         previous = self._records.get(record.event_id)
         if previous is not None:
@@ -68,6 +72,7 @@ class OrderedTransitionReplay:
         if record.rule_id not in self._world.structural_primitives:
             raise ValueError(f'unknown transition rule {record.rule_id}')
         scope = self._scope(record.entity)
+        self._invalidate_prefixes(record, previous)
         key = record.position, record.event_id
         if previous is not None:
             old_scope = self._scope(previous.entity)
@@ -98,9 +103,12 @@ class OrderedTransitionReplay:
         initial = self._initial_for(entity)
         if not keys:
             return initial
-        result = self._apply(initial, (self._records[eid] for _, eid in keys))
+        result = self._replay(entity, initial, keys)
         self._retain(entity, result, evict=evict)
         return result
+
+    def _replay(self, scope, initial, keys):
+        return self._apply(initial, (self._records[eid] for _, eid in keys))
 
     def states(self) -> dict[str, EntityTransitionState]:
         # A wide audit should not displace all previously useful checkpoints.
@@ -129,7 +137,12 @@ class OrderedTransitionReplay:
     def _checkpoint_size(self, entity, result):
         # Charge the full proof rows and shared immutable values conservatively.
         size = 256 + getsizeof(entity) + getsizeof(result)
-        for items in (result.states, result.variables, result.evidence):
+        size += getsizeof(result.evidence)
+        if result._evidence_charge is None:
+            size += sum(getsizeof(row) + sum(map(getsizeof, row)) for row in result.evidence)
+        else:
+            size += result._evidence_charge
+        for items in (result.states, result.variables):
             size += getsizeof(items)
             for item in items:
                 size += getsizeof(item)

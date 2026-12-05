@@ -1,6 +1,6 @@
 # RISA Roadmap / RISA ロードマップ / RISA 路线图
 
-Updated: 2026-12-04. [Design assessment / 設計評価 / 设计评估](RISA-Structural-AI-Assessment-2026-09-05.md)
+Updated: 2026-12-05. [Design assessment / 設計評価 / 设计评估](RISA-Structural-AI-Assessment-2026-09-05.md)
 
 ## Authority and objective / 位置付けと目的 / 定位与目标
 
@@ -369,6 +369,11 @@ English: The central hypothesis is self-condensation of reusable structure from 
 | 🔴 [Later] G5.2 | 記録済み枝だけを厳密に再生し、未観測枝では結果を推測せずcoverage不足を報告。枝順・並列数・停止規則を同じ予算で比較 | Replay only recorded branches; report coverage gaps instead of inventing outcomes for unseen branches. Compare branch order, parallelism and stopping rules under matched budgets | 只重放已记录分支；对未观察分支报告覆盖缺口，不推测结果。在相同预算下比较分支顺序、并行度与停止规则 |
 | 🔴 [Later] G5.3 | 固定探索方針、ランダム/単純heuristic、履歴要約による誘導を対照に、学習した方針を独立の新世界へオンライン展開 | Compare with fixed, random/simple heuristic and history-summary policies, then deploy the selected policy online in independent new worlds | 与固定、随机/简单启发式及历史摘要引导策略比较，再于独立新世界中在线部署选中策略 |
 
+- 🔴 [Later] **探索の中断・再開 / Suspend and resume discovery / 暂停及恢复探索**
+  - 日本語 — 未解決の探索枝・残予算・根拠の版・停止理由を保存する。結論を返した枝も、新しい観測や矛盾が依存根拠に関係する場合は再検証候補に戻す。同版の再送では再開しない。同じ総予算で、毎回の再探索・続きからの再開・再開対象の選別を比較し、復元後の結果と根拠、訂正検出までの時間、重複探索、保持量を測る。
+  - English — Persist unresolved branches, remaining budget, evidence revisions and stop reasons. Reopen a concluded branch for revalidation when a new observation or contradiction touches its evidence. Identical revision replays leave it closed. At matched total budgets, compare restarting, resuming and selective reopening. Measure restored results and evidence, time to detect corrections, redundant work and retained bytes.
+  - 简体中文 — 持久保存未解决分支、剩余预算、证据版本和停止原因。当新观测或矛盾涉及相关证据时，重新验证已得出结论的分支。同版本重放不触发重开。在相同总预算下比较从头搜索、恢复搜索及选择性重开，评估恢复结果与证据、更正检测耗时、重复工作及保留量。
+
 日本語: G3.2～G4で候補形成と効果・費用を確認してから着手する。評価器と候補生成器を固定し、方針だけを変える。主指標は独立世界でのheld-out成功率、必要な候補評価回数、wall time、保存量、探索coverageとする。オフライン履歴上で現行方針以上という結果は、その履歴への適合を示すだけで、未知枝や新世界での改善保証とはみなさない。候補系譜、方針開発用の木、最終評価用の木を分離し、同一計算予算で複数seedの区間を報告する。G5の採用は、独立オンライン評価で成功率を維持または改善しつつ実探索費用を下げ、G4の構造凝縮・誤一般化の基準を悪化させない場合に限る。
 
 English: Start after G3.2–G4 establish candidate formation, benefit and cost. Hold the candidate generator and evaluator fixed while changing only the exploration policy. Primary measures are held-out success in new worlds, candidate evaluations, wall time, storage and search coverage. A policy that wins on its replay pool is only better on that pool; replay cannot validate unseen branches or guarantee online improvement. Separate candidate lineage, policy-development trees and final-evaluation trees, and report intervals across matched seeds and budgets. Adopt the policy only if independent online evaluation maintains or improves success while reducing real exploration cost without worsening G4 condensation or false generalization.
@@ -473,7 +478,8 @@ translation. Adopt modules only after controlled gains. Current scale does not j
 - 🟠 [Next] 容量超過が続く列で、観測済みの再計算費用と再利用率を使い、入れ替えの抑制とキャッシュ停止を比較する。 / Compare guarded replacement and cache suspension under sustained overload using observed reuse and recomputation costs. / 在持续超载下，利用已观察的复用率和重算成本比较受控替换与暂停缓存。
 - 🟢 [Done] [順序を保持する状態追跡 / Order-sensitive state tracking / 保序状态追踪](G3.4-Ordered-Transitions-2026-12-04.md)。順序依存・交換可能対を事前固定。順序なし対照は1,009時点中937で状態不一致。16 KiBの対象別チェックポイントで全再生比の総CPU10.5〜62.7%減。訂正・遅延到着・再送を含む4,036時点の完全状態・根拠・版、保存・復元が一致。 / Freeze order-dependent and commuting controls. Ignoring causal order changes state in 937 of 1,009 prefixes. Bounded per-entity checkpoints cut total CPU by 10.5–62.7% versus full replay. Complete states, evidence, revisions, save and reload match across 4,036 prefixes with corrections, late arrivals and replays. / 预先固定顺序依赖与可交换对照。忽略因果顺序使1,009个前缀中的937个状态不同。16 KiB实体检查点使总CPU比全量降低10.5–62.7%。含更正、迟到与重放的4,036个前缀中，完整状态、证据、版本及保存恢复一致。
 - 🟢 [Done] [共有資源の訂正再生 / Shared-resource correction replay / 共享资源更正重放](G3.4-Shared-Resource-Replay-2026-12-04.md)。数値プールの固定依存成分で再生。別対象への波及1・3・15件を確認。32 KiBのチェックポイント予算で全再生比の総CPU14.1〜77.8%減。訂正・遅延・再送を含む3,984時点と冷復元で完全状態・根拠・観測版が一致。 / Replay fixed numeric-pool components. Corrections change decisions on 1, 3 or 15 other entities. With a 32 KiB checkpoint budget total CPU drops by 14.1–77.8% versus global replay. Complete state, evidence and revisions agree across 3,984 prefixes and cold reload. / 按固定数值资源池的依赖分量重放。更正影响另外1、3或15个实体。32 KiB检查点预算下总CPU比全局降低14.1–77.8%。3,984个前缀与冷恢复的完整状态、证据及观测版本一致。
-- 🟠 [Next] 大きな依存成分で訂正位置以降だけを再生できるか、保持量を制限した途中チェックポイントで検証する。 / For large components, test bounded intermediate checkpoints that can replay from the affected position. / 对大型依赖分量测试有界中间检查点能否从受影响位置开始重放。
+- 🟢 [Done] [共有資源の途中再生と差分集計 / Shared-resource suffix replay and accounting / 共享资源后缀重放及增量核算](G3.4-Shared-Resource-Suffix-2026-12-05.md)。途中チェックポイントは再生を減らしても同予算の末尾方式より費用増。根拠サイズの差分集計を採用し総CPU15.4〜19.3%減、完全結果と保存復元一致。 / Intermediate checkpoints reduce visits but raise CPU at equal budget. Adopt incremental evidence accounting, cutting total CPU by 15.4–19.3% with exact results and persistence. / 中间检查点减少重放但在相同预算下增加CPU。采用增量证据核算，总CPU降低15.4–19.3%，完整结果与持久化一致。
+- 🟠 [Next] 途中チェックポイントに複製する根拠履歴を共有できるか検証し、同じ予算で再生短縮が総費用削減につながる条件を調べる。 / Test shared proof history across intermediate checkpoints and measure when fewer visits reduce total cost at equal budget. / 测试中间检查点共享证据历史，并测量同预算下减少重放何时降低总成本。
 - 🔴 [Later] G4の証拠を確認した後、凍結encoderと少数の対応例によるadapterを検討。変換選択用・写像推定用・最終評価用の対応データを分離する。 / After the G4 evidence gate, consider a frozen encoder and few-pair adapter. Keep view selection, mapping fit and final evaluation pairs disjoint. / 通过G4证据门槛后，再考虑冻结编码器和少量配对样本的适配器，分离视图选择、映射拟合与最终评估的配对数据。
 
 日本語: 未達項目は開発環境で検証可能なため🟠 [Next]として扱う。環境都合で試験不能な作業が発生した場合のみ⭕️ [Pending]へ移す。
