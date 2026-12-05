@@ -1,0 +1,12 @@
+{
+  "worlds": [
+    {"seed": 12011, "entities": 16, "length": 192, "component_size": 16, "total_budget": 65536, "prefix_budget": 8192},
+    {"seed": 12119, "entities": 16, "length": 320, "component_size": 16, "total_budget": 98304, "prefix_budget": 16384}
+  ],
+  "stride": 16,
+  "correction_every": 6,
+  "correction_lookback": 8,
+  "rounds": 4,
+  "hash_seeds": [0, 42],
+  "policy": "Compare tip only, copied proofs and compact prefix proofs at the same total budget. Validate all prefixes, late arrivals, duplicate revisions and two cold restores. Adopt compact prefix handling where end-to-end benefit replicates."
+}

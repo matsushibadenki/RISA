@@ -67,3 +67,25 @@ def test_prefix_checkpoint_resumes_after_tail_edit_and_discards_affected_prefix(
         assert scoped.states() == full.states()
         assert scoped.replayed_events - before == expected_visits
         assert scoped.prefix_bytes <= 8192
+
+
+def test_compact_prefix_restores_decisions_and_invalidates_on_revision():
+    world, options = setup({'entities': 4, 'component_size': 4})
+    full = GlobalReplay(world, **options)
+    replay = SharedResourceReplay(world, **options, checkpoint_budget_bytes=16000,
+                                  prefix_budget_bytes=16000, prefix_stride=4,
+                                  compact_prefix_evidence=True)
+    events = [TransitionRecord(str(i), f'e{i % 4:02d}', i, 'drain') for i in range(12)]
+    for event in events:
+        full.submit(event)
+        replay.submit(event)
+        assert replay.states() == full.states()
+    assert 0 < replay.prefix_bytes <= 16000
+    for event in (events[-1], events[2]):
+        corrected = replace(event, revision=1, rule_id='add')
+        full.submit(corrected)
+        replay.submit(corrected)
+        assert replay.states() == full.states()
+    restored = SharedResourceReplay.from_dict(world, replay.to_dict(), compact_prefix_evidence=True,
+                                               prefix_budget_bytes=16000, prefix_stride=4)
+    assert restored.states() == full.states()

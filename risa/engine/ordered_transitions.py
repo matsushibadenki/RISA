@@ -134,14 +134,15 @@ class OrderedTransitionReplay:
         self.checkpoint_bytes -= size
         return result
 
-    def _checkpoint_size(self, entity, result):
+    def _checkpoint_size(self, entity, result, *, include_proof=True):
         # Charge the full proof rows and shared immutable values conservatively.
         size = 256 + getsizeof(entity) + getsizeof(result)
-        size += getsizeof(result.evidence)
-        if result._evidence_charge is None:
-            size += sum(getsizeof(row) + sum(map(getsizeof, row)) for row in result.evidence)
-        else:
-            size += result._evidence_charge
+        size += getsizeof(result.evidence if include_proof else ())
+        if include_proof:
+            if result._evidence_charge is None:
+                size += sum(getsizeof(row) + sum(map(getsizeof, row)) for row in result.evidence)
+            else:
+                size += result._evidence_charge
         for items in (result.states, result.variables):
             size += getsizeof(items)
             for item in items:
