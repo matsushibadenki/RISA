@@ -41,6 +41,7 @@ class SharedResourceReplay(OrderedTransitionReplay):
         if type(prefix_stride) is not int or prefix_stride < 1:
             raise ValueError('prefix stride must be a positive integer')
         self._prefix_budget = prefix_budget_bytes
+        self._rejected_prefixes = {}
         self._prefix_stride = prefix_stride
         self._compact_prefix_evidence = compact_prefix_evidence
         self._prefixes = OrderedDict()
@@ -81,18 +82,23 @@ class SharedResourceReplay(OrderedTransitionReplay):
         return SharedResourceState((), tuple((pool, self._pools[pool]) for pool in self._scope_pools[scope]))
 
     def _invalidate_prefixes(self, record, previous):
-        if self._prefixes:
-            affected = {self._scope(record.entity): (record.position, record.event_id)}
-            if previous is not None:
-                scope, key = self._scope(previous.entity), (previous.position, previous.event_id)
-                affected[scope] = min(key, affected.get(scope, key))
-            for scope, key in list(self._prefixes):
-                if scope in affected and key >= affected[scope]:
-                    _, size = self._prefixes.pop((scope, key))
-                    self.prefix_bytes -= size
+        if not self._prefixes and not self._rejected_prefixes:
+            return
+        affected = {self._scope(record.entity): (record.position, record.event_id)}
+        if previous is not None:
+            scope, key = self._scope(previous.entity), (previous.position, previous.event_id)
+            affected[scope] = min(key, affected.get(scope, key))
+        for scope, key in affected.items():
+            rejected = self._rejected_prefixes.get(scope)
+            if rejected is not None and rejected >= key:
+                del self._rejected_prefixes[scope]
+        for scope, key in list(self._prefixes):
+            if scope in affected and key >= affected[scope]:
+                _, size = self._prefixes.pop((scope, key))
+                self.prefix_bytes -= size
 
     def _remember_prefix(self, scope, key, state):
-        if (scope, key) in self._prefixes:
+        if (scope, key) in self._prefixes or self._rejected_prefixes.get(scope) == key:
             return
         if self._compact_prefix_evidence:
             # Charge the compact layout before encoding. The authoritative
@@ -104,6 +110,7 @@ class SharedResourceReplay(OrderedTransitionReplay):
         else:
             size = self._checkpoint_size(scope, state) + 256
         if size > self._prefix_budget:
+            self._rejected_prefixes[scope] = key
             return
         if self._compact_prefix_evidence:
             decisions = tuple((entity, bytes(row[2] for row in snapshot.evidence))
@@ -134,7 +141,8 @@ class SharedResourceReplay(OrderedTransitionReplay):
             if isinstance(initial, _CompactPrefix):
                 initial = self._expand_prefix(initial, keys, start)
         boundary = len(keys) // self._prefix_stride * self._prefix_stride
-        if start < boundary < len(keys):
+        if (start < boundary < len(keys)
+                and self._rejected_prefixes.get(scope) != keys[boundary - 1]):
             initial = super()._replay(scope, initial, keys[start:boundary])
             self._remember_prefix(scope, keys[boundary - 1], initial)
             start = boundary
@@ -215,5 +223,5 @@ class SharedResourceReplay(OrderedTransitionReplay):
                      checkpoint_budget_bytes=checkpoint_budget_bytes, prefix_budget_bytes=prefix_budget_bytes,
                      prefix_stride=prefix_stride, compact_prefix_evidence=compact_prefix_evidence)
         for record in payload['records']:
-            replay.submit(TransitionRecord(**record))
+            OrderedTransitionReplay.submit(replay, TransitionRecord(**record))
         return replay

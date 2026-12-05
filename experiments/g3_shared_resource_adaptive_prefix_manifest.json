@@ -1,0 +1,12 @@
+{
+  "worlds": [
+    {"seed": 13001, "entities": 16, "length": 320, "component_size": 16, "total_budget": 98304, "prefix_budget": 16384, "correction_every": 6},
+    {"seed": 13103, "entities": 16, "length": 320, "component_size": 16, "total_budget": 98304, "prefix_budget": 16384, "correction_every": 48},
+    {"seed": 13217, "entities": 16, "length": 192, "component_size": 16, "total_budget": 65536, "prefix_budget": 8192, "correction_every": 6}
+  ],
+  "stride": 16,
+  "correction_lookback": 8,
+  "rounds": 4,
+  "hash_seeds": [0, 42],
+  "policy": "Match total budgets across tip-only, fixed compact and adaptive compact. Use non-overlapping windows of 32 accepted records and enable a prefix reserve after at least 4 historical edits. Remember exact rejected boundaries until an edit or budget change can affect their fit. Check every prefix and two cold loads."
+}

@@ -89,3 +89,44 @@ def test_compact_prefix_restores_decisions_and_invalidates_on_revision():
     restored = SharedResourceReplay.from_dict(world, replay.to_dict(), compact_prefix_evidence=True,
                                                prefix_budget_bytes=16000, prefix_stride=4)
     assert restored.states() == full.states()
+
+
+def test_adaptive_budget_uses_accepted_edits_and_restores_cold():
+    from experiments.shared_resource_compact_prefix_evaluation import AdaptivePrefixReplay
+
+    world, options = setup({'entities': 4, 'component_size': 4})
+    replay = AdaptivePrefixReplay(world, **options, checkpoint_budget_bytes=16000,
+                                  prefix_budget_bytes=8000,
+                                  compact_prefix_evidence=True, prefix_stride=4)
+    records = [TransitionRecord(str(i), 'e00', i, 'add') for i in range(28)]
+    for record in records:
+        assert replay.submit(record)
+        assert not replay.submit(record)
+    for record in records[:4]:
+        assert replay.submit(replace(record, revision=1, rule_id='idle'))
+    assert replay._prefix_budget == 8000
+    assert replay.checkpoint_bytes + replay.prefix_bytes <= 24000
+    expected = replay.states()
+    restored = AdaptivePrefixReplay.from_dict(
+        world, replay.to_dict(), checkpoint_budget_bytes=16000, prefix_budget_bytes=8000,
+         compact_prefix_evidence=True, prefix_stride=4)
+    assert restored._prefix_budget == restored._window_records == 0
+    assert restored.states() == expected
+    for i in range(28, 60):
+        replay.submit(TransitionRecord(str(i), 'e00', i, 'add'))
+    assert replay._prefix_budget == replay.prefix_bytes == 0
+
+
+def test_rejected_prefix_boundary_is_forgotten_on_earlier_correction():
+    world, options = setup({'entities': 4, 'component_size': 4})
+    replay = SharedResourceReplay(world, **options, checkpoint_budget_bytes=16000,
+                                  prefix_budget_bytes=1, prefix_stride=4,
+                                  compact_prefix_evidence=True)
+    records = [TransitionRecord(str(i), 'e00', i, 'add') for i in range(5)]
+    for record in records:
+        replay.submit(record)
+        replay.states()
+    assert list(replay._rejected_prefixes.values()) == [(3, '3')]
+    replay.submit(replace(records[0], revision=1, rule_id='idle'))
+    assert not replay._rejected_prefixes
+    assert replay.states().entities[0][1].evidence[0] == ('0', 1, True)
