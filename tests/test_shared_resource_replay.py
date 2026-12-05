@@ -130,3 +130,19 @@ def test_rejected_prefix_boundary_is_forgotten_on_earlier_correction():
     replay.submit(replace(records[0], revision=1, rule_id='idle'))
     assert not replay._rejected_prefixes
     assert replay.states().entities[0][1].evidence[0] == ('0', 1, True)
+
+
+def test_append_keeps_existing_prefix_until_late_insert():
+    world, options = setup({'entities': 4, 'component_size': 4})
+    replay = SharedResourceReplay(world, **options, checkpoint_budget_bytes=16000,
+                                  prefix_budget_bytes=8000, prefix_stride=4,
+                                  compact_prefix_evidence=True)
+    for i in range(4):
+        replay.submit(TransitionRecord(str(i), 'e00', i, 'add'))
+        replay.states()
+    earlier = dict(replay._prefixes)
+    assert earlier
+    replay.submit(TransitionRecord('tail', 'e01', 5, 'add'))
+    assert replay._prefixes == earlier
+    replay.submit(TransitionRecord('late', 'e01', 2, 'add'))
+    assert not replay._prefixes

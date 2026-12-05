@@ -1,0 +1,9 @@
+{
+  "worlds": [
+    {"seed": 14107, "entities": 16, "length": 384, "component_size": 16, "total_budget": 114688, "prefix_budget": 16384, "correction_every": 6, "position": "head"},
+    {"seed": 14243, "entities": 16, "length": 384, "component_size": 16, "total_budget": 114688, "prefix_budget": 16384, "correction_every": 6, "position": "tail"},
+    {"seed": 14303, "entities": 16, "length": 384, "component_size": 16, "total_budget": 114688, "prefix_budget": 16384, "correction_every": 48, "position": "tail"}
+  ],
+  "stride": 16, "rounds": 4, "hash_seeds": [0, 42],
+  "policy": "Freeze early versus tail edits and edit frequency. Compare fixed compact, tip, frequency-only and observed position policies under the same total budget. Use only the just-completed 32 accepted records; allocate if potential replay savings sum to at least 64 visits. Charge all changes and cold reloads. Verify every query."
+}

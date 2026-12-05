@@ -84,7 +84,12 @@ class SharedResourceReplay(OrderedTransitionReplay):
     def _invalidate_prefixes(self, record, previous):
         if not self._prefixes and not self._rejected_prefixes:
             return
-        affected = {self._scope(record.entity): (record.position, record.event_id)}
+        scope = self._scope(record.entity)
+        key = (record.position, record.event_id)
+        keys = self._by_entity.get(scope)
+        if previous is None and keys and key > keys[-1]:
+            return
+        affected = {scope: key}
         if previous is not None:
             scope, key = self._scope(previous.entity), (previous.position, previous.event_id)
             affected[scope] = min(key, affected.get(scope, key))
