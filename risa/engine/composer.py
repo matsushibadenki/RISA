@@ -233,7 +233,7 @@ def compose_to_effect(
                 ),
             )
     queue = deque([(action, initial_states, initial_variables, [], [], 1.0, 0)])
-    best_depth_by_action: dict[str, int] = {action: 0}
+    best_depth = {(action, frozenset(initial_states), tuple(sorted(initial_variables.items()))): 0}
 
     while queue:
         current_action, available_states, available_variables, primitive_ids, paths, score, depth = queue.popleft()
@@ -295,12 +295,16 @@ def compose_to_effect(
             if depth >= max_steps - 1:
                 continue
 
+            # Reaching the same action with different resources or states
+            # can enable a different suffix.
+            state_key = frozenset(next_states), tuple(next_variables.items())
             for next_action, precedence_score in next_actions(state, current_action, context):
                 _count_search(search_diagnostics, "successor_candidates")
                 next_depth = depth + 1
-                if next_depth >= best_depth_by_action.get(next_action, max_steps):
+                successor = (next_action, *state_key)
+                if next_depth >= best_depth.get(successor, max_steps):
                     continue
-                best_depth_by_action[next_action] = next_depth
+                best_depth[successor] = next_depth
                 queue.append(
                     (
                         next_action,

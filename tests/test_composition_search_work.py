@@ -43,3 +43,23 @@ def test_candidate_macro_execution_is_not_mistaken_for_zero_work():
     assert work['expanded_nodes'] == 0
     assert work['plan_candidates'] > 0
     assert work['candidate_step_attempts'] == work['transition_checks'] == 2
+
+
+def test_converging_actions_keep_distinct_resource_states_across_reload():
+    from risa.core.models import Edge, StructuralPrimitive
+
+    state = RisaState()
+    for name, delta in [('spend-first', -1), ('keep-second', 0)]:
+        state.structural_primitives[name] = StructuralPrimitive(
+            name, 'transition', 'local', input_conditions={'process:prepare'},
+            state_variable_deltas={'energy': delta}, adopted=True)
+    state.structural_primitives['finish'] = StructuralPrimitive(
+        'finish', 'transition', 'local', input_conditions={'process:finish'},
+        numeric_preconditions={'energy': 1}, output_states={'done'}, adopted=True)
+    state.graph.add_or_update_edge(Edge('process:prepare', 'process:finish', 'precedes', evidence_count=3))
+    for world in (state, RisaState.from_dict(state.to_dict())):
+        for enabled in (False, True):
+            result = compose_to_effect(world, 'prepare', 'done', start_variables={'energy': 1},
+                                       max_steps=2, enable_candidate_concepts=enabled)
+            assert result.primitive_ids == ['keep-second', 'finish']
+            assert result.resulting_variables == {'energy': 1}

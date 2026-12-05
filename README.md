@@ -45,6 +45,18 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 [G3.2](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.3](docs/Scale-Stability-2026-10-09.md) · [G3.4 roadmap / ロードマップ / 路线图](docs/ROADMAP.md)
 
+### Project assessment / 現状の総評 / 项目总评
+
+**English.** RISA is a research platform for world models whose results can be traced back to evidence. Shared-resource experiments preserved complete state, evidence and observation revisions through corrections and save/restore, with total CPU reductions of 14.1–77.8% on the measured fixtures. Swapping only the intermediate observation changed accuracy from 128/128 to 0/128 when a ticket was required; both arms scored 128/128 when the rule did not depend on the ticket. The main open question is whether learned structures improve unseen-combination success beyond a strong dependency-preserving table while reducing marginal storage and search cost. G3.2 found no adaptation advantage, and prior G3.4 evaluations saw no candidate adoption. Prioritize independent growth curves using the same planner across ablations. Concentrate performance work where measurements identify a dominant cost.
+
+**日本語。** RISAは結果を根拠まで追跡できる世界モデルの研究基盤です。共有資源の検証では、訂正・保存復元をまたいで完全状態・根拠・観測版を保持し、測定条件で総CPUを14.1〜77.8%削減しました。途中観測だけを差し替えた実験では、ticketが必要な条件で正答が128/128から0/128に変わり、非依存条件では両方128/128でした。最大の未解決点は、学習した構造が依存条件を保持する強い表より未知組合せの成功率を高め、同時に保存量と探索量の増分を抑えられるかです。G3.2で適応の優位は確認されず、従来のG3.4比較では候補の採用は0件でした。同じplannerを使う独立worldの成長曲線を優先し、性能改善は計測で支配的と判明した箇所に絞ります。
+
+**简体中文。** RISA是结果可回溯至证据的世界模型研究平台。共享资源实验在更正与保存恢复后保留完整状态、证据和观测版本，实测总CPU降低14.1–77.8%。仅替换中间观测时，依赖凭证的正确数从128/128降至0/128；凭证无关规则的两组均为128/128。主要待解问题是，学习结构能否超过保留依赖的强表基线，提高未见组合成功率，同时减少边际存储及搜索成本。G3.2未发现适应优势，以往G3.4对照无候选获采纳。优先使用相同规划器测量独立world的增长曲线，性能工作聚焦实测主要开销。
+
+**G3.4 update / 追試結果 / 复测结果.** At 96 training Events, all three arms solved 32/32 valid unseen paths with zero false accepts. The candidate gate rejected all 12 scored proposals, and the factorized table reached the same final quality with a smaller snapshot. / 96 Eventで3方式とも未知の正例32/32、誤受理0でした。評価した候補12件は全て棄却され、因子化表は同じ最終品質をより小さい保存量で達成しました。 / 96个训练Event时三个方案均解出32/32个未见正例，误接受为零。12次候选评估均被拒绝，因子化表以较小快照达到相同最终质量。
+
+[Shared-resource replay / 共有資源再生 / 共享资源重放](docs/G3.4-Shared-Resource-Replay-2026-12-04.md) · [Episode observation / 途中観測 / 中间观测](docs/G3.4-Episode-Observation-2026-12-03.md) · [Independent growth / 独立成長曲線 / 独立增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md)
+
 ## How RISA works
 
 1. **Events and graph.** A structured `Event` records actors, actions, targets, context, observed effects, relations and optional before-state information. Ingestion adds evidence-bearing nodes and edges to the graph.

@@ -1,0 +1,9 @@
+{
+  "worlds": [{"seed": 15101, "rule": "independent"}, {"seed": 15217, "rule": "coupled"}, {"seed": 15313, "rule": "independent"}, {"seed": 15427, "rule": "coupled"}],
+  "checkpoints": [2, 8, 16, 32],
+  "families": 4,
+  "minimum_gain": 0.05,
+  "bootstrap_samples": 1200,
+  "maximum_false_accepts": 0,
+  "policy": "Stage access to four disjoint action families. Train diagonal three-step paths with or without ticket coupling. Held-out identities and crossed paths are fixed. Separate development, adoption and measurement identities. Audit temporal candidate applicability on unknown entities by executable counterfactuals, use the unchanged lifecycle and preserve rejection. All three arms use compose_to_effect. Independently exercise converging planner branches with distinct resource states."
+}
