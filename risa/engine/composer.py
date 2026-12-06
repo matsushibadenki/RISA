@@ -623,7 +623,7 @@ def _adopted_primitives_for_action(
     for primitive in state.structural_primitives.values():
         if not (primitive.adopted or (include_supported_alternatives and _is_supported_alternative(primitive))):
             continue
-        if input_condition not in primitive.input_conditions:
+        if input_condition not in primitive.input_conditions or not _context_compatible(primitive.context_tags, context):
             continue
         if not _primitive_actor_binding_matches(state, primitive, actor_roles or [], actor, target,
                                                 target_roles or [], search_diagnostics, use_grounding_index):
@@ -632,7 +632,7 @@ def _adopted_primitives_for_action(
                 state, primitive, target_roles or [], search_diagnostics, use_grounding_index):
             continue
         application = _counted_transition(state, primitive, available_states, available_variables, search_diagnostics)
-        if application is None or not _context_compatible(primitive.context_tags, context):
+        if application is None:
             continue
         primitives.append(primitive)
         if applications is not None:

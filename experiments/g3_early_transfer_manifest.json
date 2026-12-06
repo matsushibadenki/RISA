@@ -1,0 +1,8 @@
+{
+  "worlds": [{"seed": 17107, "rule": "independent"}, {"seed": 17299, "rule": "coupled"}, {"seed": 17417, "rule": "independent"}, {"seed": 17519, "rule": "coupled"}],
+  "checkpoints": [8, 16, 32],
+  "families": 4,
+  "hash_seeds": [0, 42],
+  "context_distractors": [0, 16, 64],
+  "policy": "Freeze balanced coverage and fresh identities. Compare native adoption, support-floor-only and all-observed diagnostics on disposable copies, preserving joint witnesses. Isolate identity and role rejection with native grounding on matched rows. Separately compare filter order on exact context negatives. Do not relax production adoption from diagnostic results."
+}

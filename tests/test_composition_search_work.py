@@ -63,3 +63,12 @@ def test_converging_actions_keep_distinct_resource_states_across_reload():
                                        max_steps=2, enable_candidate_concepts=enabled)
             assert result.primitive_ids == ['keep-second', 'finish']
             assert result.resulting_variables == {'energy': 1}
+
+
+def test_incompatible_context_skips_grounding_and_transition():
+    from experiments.early_transfer_evaluation import context_probe
+
+    baseline = context_probe(0)
+    crowded = context_probe(16)
+    assert crowded['work']['transition_checks'] == baseline['work']['transition_checks']
+    assert crowded['work']['grounding_event_reads'] == baseline['work']['grounding_event_reads']

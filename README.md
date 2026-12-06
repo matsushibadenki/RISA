@@ -55,6 +55,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **G3.4 update / 追試結果 / 复测结果.** With action coverage held equal, the factorized table solved all valid unseen paths at 48 Events and RISA at 96. Neither candidate enabling nor two-step macro transfer showed a candidate gain. The three arms had zero false accepts. / action族を均等に提示した追試では、未知の正例を因子化表は48 Event、RISAは96 Eventで全件解決しました。候補の追加利得は2段macroでも確認されず、全方式で誤受理0でした。 / 动作族均衡时，因子化表在48 Event、RISA在96 Event解出所有未见正例。两步宏同样无候选增益，各方案误接受为零。 [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
 
+**Early transfer / 初期転移 / 早期迁移.** Fresh controls identify minimum support at 24 Events and adoption score at 48 as the bottlenecks. Joint grounding still rejects role and identity counterexamples. / 新しい対照で24 Eventは支持件数、48 Eventは採用スコアが制約と分かり、joint接地は役割・identity反例を棄却しました。 / 新对照中24 Event受最小支持量制约，48 Event受采纳分数制约；联合接地拒绝角色与身份反例。 [Early transfer attribution / 切り分け / 归因](docs/G3.4-Early-Transfer-2026-12-06.md)
+
 [Shared-resource replay / 共有資源再生 / 共享资源重放](docs/G3.4-Shared-Resource-Replay-2026-12-04.md) · [Episode observation / 途中観測 / 中间观测](docs/G3.4-Episode-Observation-2026-12-03.md) · [Independent growth / 独立成長曲線 / 独立增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md)
 
 ## How RISA works
