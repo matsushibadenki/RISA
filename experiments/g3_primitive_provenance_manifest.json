@@ -1,0 +1,13 @@
+{
+  "worlds": [
+    {"seed": 19121, "measurement_seed": 70481, "rule": "independent"},
+    {"seed": 19237, "measurement_seed": 70573, "rule": "coupled"},
+    {"seed": 19333, "measurement_seed": 70657, "rule": "independent"},
+    {"seed": 19447, "measurement_seed": 70753, "rule": "coupled"}
+  ],
+  "families": 4,
+  "training_episodes": 16,
+  "correction": "Replace the positive observation for the distinct-binding g0_prepare_a at revision 2 with explicit inapplicability, then deliver the old revision and replay revision 2.",
+  "measurement": "Cartesian cross-branch requests across four action families and two binding types. For each request independently vary resource levels (2,3,5), initial token/connection, and role/identity constraints. Shuffle with the frozen measurement seed. Reference labels derive from resource, binding, role and branch constraints.",
+  "arms": ["baseline", "selective", "full_recheck"]
+}

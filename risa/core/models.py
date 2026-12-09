@@ -177,6 +177,7 @@ class StructuralPrimitive:
     superseded_by: set[str] = field(default_factory=set)
     adoption_score: float = 0.0
     adopted: bool = False
+    validation_observation_revisions: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.output_states:
@@ -225,6 +226,8 @@ class StructuralPrimitive:
             "superseded_by": sorted(self.superseded_by),
             "adoption_score": self.adoption_score,
             "adopted": self.adopted,
+            **({"validation_observation_revisions": dict(self.validation_observation_revisions)}
+               if self.validation_observation_revisions else {}),
         }
 
 

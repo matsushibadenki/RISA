@@ -58,6 +58,8 @@ class RisaState:
     compacted_role_readouts: dict[str, str] = field(default_factory=dict)
     unnamed_concept_candidates: dict[str, UnnamedConceptCandidate] = field(default_factory=dict)
 
+    primitive_validation_observations: dict[str, dict] = field(default_factory=dict)
+
     def __post_init__(self) -> None:
         if type(self.context_conditioned_role_refinement) is not bool:
             raise ValueError("context_conditioned_role_refinement must be boolean")
@@ -83,6 +85,8 @@ class RisaState:
                 key: _primitive_persistence_record(primitive)
                 for key, primitive in self.structural_primitives.items()
             },
+            **({"primitive_validation_observations": self.primitive_validation_observations}
+               if self.primitive_validation_observations else {}),
             "structure_deltas": {key: delta.to_dict() for key, delta in self.structure_deltas.items()},
             "structural_adaptation_candidates": {
                 key: candidate.to_dict()
@@ -209,7 +213,9 @@ class RisaState:
                 superseded_by=set(primitive_data.get("superseded_by", [])),
                 adoption_score=primitive_data.get("adoption_score", 0.0),
                 adopted=primitive_data.get("adopted", False),
+                validation_observation_revisions=dict(primitive_data.get("validation_observation_revisions", {})),
             )
+        state.primitive_validation_observations = dict(data.get("primitive_validation_observations", {}))
         for key, delta_data in data.get("structure_deltas", {}).items():
             state.structure_deltas[key] = StructureDelta(
                 id=delta_data["id"],
@@ -346,6 +352,12 @@ class RisaState:
         from risa.engine.candidate_discovery import rebuild_candidate_inference_index
 
         rebuild_candidate_inference_index(state)
+        if "primitive_validation_observations" in data or any(
+            primitive.validation_observation_revisions for primitive in state.structural_primitives.values()
+        ):
+            from risa.engine.primitive_validation import invalidate_stale_primitive_validations
+
+            invalidate_stale_primitive_validations(state)
         return state
 
 

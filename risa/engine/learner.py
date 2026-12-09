@@ -166,6 +166,9 @@ def _refresh_applicability_hypotheses(
         primitive.input_state_conditions.difference_update(old_learned)
         if len(successes) < minimum_successes or not failures:
             primitive.learned_state_conditions.clear()
+            if old_learned and primitive.validation_observation_revisions:
+                primitive.validation_observation_revisions.clear()
+                refresh_primitive_adoption(primitive)
             state.applicability_hypotheses.pop(primitive.id, None)
             continue
         common_success = set.intersection(
@@ -182,6 +185,9 @@ def _refresh_applicability_hypotheses(
         learned = common_success - failure_states
         primitive.learned_state_conditions = learned
         primitive.input_state_conditions.update(learned)
+        if learned != old_learned and primitive.validation_observation_revisions:
+            primitive.validation_observation_revisions.clear()
+            refresh_primitive_adoption(primitive)
         if learned:
             state.applicability_hypotheses[primitive.id] = ApplicabilityHypothesis(
                 primitive_id=primitive.id,
@@ -369,6 +375,7 @@ def _update_structural_primitive(
             primitive = variant
             primitive_id = variant.id
 
+    primitive.validation_observation_revisions.clear()
     primitive.support += 1
     primitive.validation_score = validation_score
     primitive.output_states.update(effects)
@@ -396,11 +403,12 @@ def refresh_primitive_adoption(primitive: StructuralPrimitive) -> None:
     primitive.reuse_score = min(1.0, evidence_count / 3.0)
     # This is a small-data proxy, not a full Minimum Description Length calculation.
     primitive.compression_proxy = max(0.0, (evidence_count - 1) / (evidence_count + 1))
+    replay_signal = 1.0 if primitive.validation_observation_revisions else primitive.replay_score
     primitive.adoption_score = (
         (0.30 * primitive.validation_score)
         + (0.25 * primitive.reuse_score)
         + (0.15 * primitive.compression_proxy)
-        + (0.15 * primitive.replay_score)
+        + (0.15 * replay_signal)
         + (0.15 * primitive.deployment_replay_score)
     )
     primitive.adopted = (
