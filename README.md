@@ -61,6 +61,19 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 [Shared-resource replay / 共有資源再生 / 共享资源重放](docs/G3.4-Shared-Resource-Replay-2026-12-04.md) · [Episode observation / 途中観測 / 中间观测](docs/G3.4-Episode-Observation-2026-12-03.md) · [Independent growth / 独立成長曲線 / 独立增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md)
 
+### Progress and open questions / 進捗と課題 / 进展与待解问题
+
+*Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*
+
+| Status | English | 日本語 | 简体中文 |
+| --- | --- | --- | --- |
+| 🟢 [Done] | **Early transfer diagnosis.** Minimum support limited the learned Primitives at 24 Events, and the adoption score limited them at 48. Joint grounding continued to reject role and identity counterexamples in the measured worlds. | **初期転移の切り分け。** 24 Eventでは支持件数、48 Eventでは採用スコアが通常Primitiveの利用を制約しました。検証したworldでは、役割・identityの反例をjoint接地で棄却できました。 | **早期迁移归因。** 24个Event时受最小支持量限制，48个Event时受采纳分数限制。测试world中，联合接地仍能拒绝角色和身份反例。 |
+| 🟢 [Done] | **Transition verifier.** At 48 training Events, verified signals improved valid unseen solutions from 0/32 to 32/32 with zero false accepts. Contradictory observations produced zero new adoptions. All 2,880 results matched after cold reload. | **遷移検証器。** 48学習Eventの隔離実験で、検証信号により未知の正例が0/32から32/32に改善し、誤受理は0件でした。矛盾する観測では新規採用0件。冷復元後も2,880件の完全結果が一致しました。 | **转换验证器。** 48个训练Event的隔离实验中，验证信号使未见正例从0/32增至32/32，误接受为零。冲突观测未触发新采纳。冷恢复后2,880条完整结果一致。 |
+| 🟠 [Next] | **Verify provenance and transfer.** Record which observations and revisions justify each adoption signal, invalidate affected validation after a correction, and test on a separate task generator. The current validation and measurement panels use disjoint identities from the same synthetic generator, and score updates remain experimental. | **根拠の由来と転移を検証。** 採用信号が依存する観測と版を記録し、訂正時に該当する検証を失効させます。そのうえで別のタスク生成器への転移を測ります。現行評価では同じ合成生成器から別の対象を使っており、スコア更新は実験に限定しています。 | **验证来源与迁移。** 记录采纳信号依赖的观测及版本，更正后使相关验证失效，再用独立任务生成器测试迁移。现有验证和测量使用同一合成生成器的不同实体，分数更新仍限于实验。 |
+| 🟠 [Next] | **Establish a structural advantage.** In the balanced comparison, the strong factorized table solved all valid unseen paths at 48 Events, while RISA reached the same level at 96 with a larger snapshot. Candidate reuse has yet to show gains in success, marginal storage or search work. | **学習構造の利得を実証。** 均等提示では因子化表が48 Eventで未知の正例を全件解決し、RISAは96 Eventで同水準に達しました。RISAの保存量は大きく、候補再利用による成功率・追加保存量・探索量の改善は未確認です。 | **验证学习结构的收益。** 均衡对照中，因子化表在48个Event时解决所有未见正例，RISA在96个Event达到同等水平且快照更大。候选复用在成功率、边际存储或搜索工作量上的收益尚未证实。 |
+
+[Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
+
 ## How RISA works
 
 1. **Events and graph.** A structured `Event` records actors, actions, targets, context, observed effects, relations and optional before-state information. Ingestion adds evidence-bearing nodes and edges to the graph.
