@@ -17,10 +17,10 @@ from risa.engine.runtime import TrainingOptions, train_events
 MANIFEST = Path(__file__).with_name("g3_candidate_order_manifest.json")
 
 
-def fixture(seed, depth):
+def fixture(seed, depth, repeats=8):
     requirements, edges = world(depth, "join")
     events = []
-    for event in training(seed, requirements, edges, 8):
+    for event in training(seed, requirements, edges, repeats):
         if event.action in ("run0", "run1"):
             permit = "open" if event.action == "run0" else "closed"
             event = replace(event, state_group_updates={"permit": permit},

@@ -66,6 +66,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Shared-resource order / 共有資源の順序 / 共享资源顺序.** Candidate execution now preserves exclusive-state updates. In the fixed long-plan control, invalid order acceptance fell from 12/12 to zero. / 候補実行が排他状態の更新を保持し、固定した長い計画の対照で誤順序の受理が12/12から0件になりました。 / 候选执行保留互斥状态更新，固定长计划对照中错误顺序的接受由12/12降至零。 [Order evaluation / 順序の評価 / 顺序评估](docs/G3.4-Candidate-Order-2026-12-11.md)
 
+**Long-candidate adoption / 長い候補の採用 / 长候选采纳.** Four supplied hypotheses passed independent adoption panels and raised valid solutions from 64 to 96/96 on a separate panel. The guarded table also solved 96/96. / 事前定義した仮説4件が独立採用検証を通過し、別の測定で正例が64から96/96に改善しました。依存条件付き因子化表も96/96でした。 / 四个预设假设通过独立采纳验证，另设测量面板上的正例由64提升至96/96，保留依赖的因子化表也达到96/96。 [Adoption evaluation / 採用の評価 / 采纳评估](docs/G3.4-Long-Candidate-Adoption-2026-12-11.md)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*

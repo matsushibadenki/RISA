@@ -1110,6 +1110,11 @@ def evaluate_unnamed_candidate(
             "candidate evaluation overlaps candidate or ancestor evidence: "
             f"{sorted(overlap)}"
         )
+    if not evaluation_event_ids:
+        raise ValueError("candidate evaluation requires held-out evidence")
+    training_overlap = state.events_by_id.keys() & set(evaluation_event_ids)
+    if training_overlap:
+        raise ValueError(f"candidate evaluation overlaps training evidence: {sorted(training_overlap)}")
     if partition not in {"development", "final"}:
         raise ValueError("partition must be 'development' or 'final'")
     if partition == "final" and candidate.lifecycle_status != "provisional":
