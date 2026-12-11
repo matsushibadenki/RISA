@@ -1,0 +1,11 @@
+{
+  "seeds": [24509, 24631, 24733],
+  "length": 8,
+  "queries_per_phase": 128,
+  "probe_interval": 8,
+  "history_size": 8,
+  "schedules": [
+    [[2, "resource", 5], [8, "resource", 75], [8, "state", 50], [4, "resource", 50], [2, "resource", 5]],
+    [[8, "resource", 75], [2, "resource", 5], [4, "state", 50], [8, "resource", 75], [8, "resource", 0]]
+  ]
+}

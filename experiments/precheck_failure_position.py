@@ -56,15 +56,19 @@ def reference_precheck(state, steps, initial_variables):
     return False
 
 
+def compose_probe(state, depth, key, control, diagnostics=None):
+    actor = f"query_{key}"
+    return compose_to_effect(state, "run0", f"mark{depth-1}", max_steps=depth,
+        actor=actor, target=f"device_{actor}", actor_roles=["operator"], target_roles=["device"],
+        start_states=[] if control == "state" else ["authorization"],
+        start_variables={"energy": depth, "permit_units": int(control != "resource")}, search_diagnostics=diagnostics)
+
+
 def query_batch(state, depth, queries, *, audit=False):
     outputs, work = [], Counter()
     for key, control in queries:
-        actor = f"query_{key}"
         diagnostics = {} if audit else None
-        result = compose_to_effect(state, "run0", f"mark{depth-1}", max_steps=depth,
-            actor=actor, target=f"device_{actor}", actor_roles=["operator"], target_roles=["device"],
-            start_states=[] if control == "state" else ["authorization"],
-            start_variables={"energy": depth, "permit_units": int(control != "resource")}, search_diagnostics=diagnostics)
+        result = compose_probe(state, depth, key, control, diagnostics)
         if audit:
             assert bool(result.primitive_ids) == (control == "valid")
             if result.primitive_ids:
