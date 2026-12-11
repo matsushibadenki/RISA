@@ -70,6 +70,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Resource precheck / 資源事前検査 / 资源预检.** For candidates of at least four steps, numeric infeasibility can skip candidate execution. The low-resource panel reduced transition checks from 576 to 352 with exact outputs. / 4手以上の候補で資源条件を満たせないことが確定した場合、候補実行を省きます。資源不足の対照で遷移検査は576→352、完全結果は一致しました。 / 至少四步的候选若确定不满足数值资源条件，则跳过候选执行。低资源对照的转换检查从576降至352，完整结果一致。 [Precheck evaluation / 事前検査の評価 / 预检评估](docs/G3.4-Long-Candidate-Adoption-2026-12-11.md#resource-precheck--資源事前検査--资源预检)
 
+**Precheck break-even / 事前検査の費用回収 / 预检成本回收.** In fixed 4-, 8- and 12-step workloads, numeric precheck improved median search from 25% resource failures and median total from 50% across all lengths. Missing initial states now bypass candidate execution. / 固定した4・8・12手の負荷では、資源不足率25%以上で検索中央値、50%以上で保存復元込み中央値が全長で改善しました。初期状態の前提が欠ける候補は実行を省きます。 / 固定4、8、12步负荷下，不足率达到25%时各长度的搜索中位数改善，达到50%时总成本中位数改善。缺少初始状态前置条件时跳过候选执行。 [Break-even evaluation / 費用回収の評価 / 成本回收评估](docs/G3.4-Resource-Precheck-Break-Even-2026-12-11.md)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*

@@ -144,7 +144,7 @@ def compose_to_effect(
         search_diagnostics.clear()
         search_diagnostics.update(dict(expanded_nodes=0, primitive_scan_count=0,
             eligible_primitives=0, successor_candidates=0, plan_candidates=0, depth_cutoffs=0,
-            candidate_resource_rejections=0,
+            candidate_resource_rejections=0, candidate_initial_state_rejections=0,
             candidate_step_attempts=0, transition_checks=0, grounding_event_reads=0, index_build_event_reads=0, grounding_signature_checks=0, grounding_lookup_probes=0))
     action = normalize_label(start_action)
     effect = normalize_label(target_effect)
@@ -358,6 +358,13 @@ def _compose_adopted_candidate_plan(
         raw_steps = candidate.structural_schema.get("steps", [])
         if not isinstance(raw_steps, list) or not raw_steps or len(raw_steps) > max_steps:
             continue
+        first_step = raw_steps[0]
+        if not isinstance(first_step, dict):
+            continue
+        first_requirements = _step_state_requirements(first_step)
+        if not first_requirements.issubset(initial_states):
+            _count_search(search_diagnostics, "candidate_initial_state_rejections")
+            continue
         if len(raw_steps) >= 4 and _candidate_resources_fail(state, raw_steps, initial_variables):
             _count_search(search_diagnostics, "candidate_resource_rejections")
             continue
@@ -375,6 +382,12 @@ def _compose_adopted_candidate_plan(
         } if state.exclusive_state_groups and any(
             isinstance(step, dict) and "state_group_updates" not in step for step in raw_steps
         ) else set()
+        role_items = sorted(candidate.typed_role_variables.items())
+        role_signature = "variables:" + ",".join(
+            f"{variable}={role}" for variable, role in role_items
+        ) + ":binding:same_by_variable"
+        binding_paths = [f"bind:{variable}=same_{variable}" for variable, _ in role_items]
+        evidence_ids = set(candidate.supporting_event_ids)
         applicable = True
         for index, raw_step in enumerate(raw_steps):
             if not isinstance(raw_step, dict):
@@ -392,21 +405,9 @@ def _compose_adopted_candidate_plan(
             primitive = StructuralPrimitive(
                 id=primitive_id,
                 relation_type="candidate_temporal_step",
-                role_signature=(
-                    "variables:"
-                    + ",".join(
-                        f"{variable}={role}"
-                        for variable, role in sorted(
-                            candidate.typed_role_variables.items()
-                        )
-                    )
-                    + ":binding:same_by_variable"
-                ),
+                role_signature=role_signature,
                 input_conditions={f"process:{step_action}"},
-                input_state_conditions={
-                    f"state:{normalize_label(str(value))}"
-                    for value in raw_step.get("requires", [])
-                },
+                input_state_conditions=first_requirements if index == 0 else _step_state_requirements(raw_step),
                 consumed_states={
                     f"state:{normalize_label(str(value))}"
                     for value in raw_step.get("consumes", [])
@@ -418,7 +419,7 @@ def _compose_adopted_candidate_plan(
                 numeric_preconditions=_step_numbers(raw_step, "numeric_preconditions"),
                 state_variable_deltas=_step_numbers(raw_step, "state_variable_deltas"),
                 output_states=effects,
-                evidence_event_ids=set(candidate.supporting_event_ids),
+                evidence_event_ids=evidence_ids,
                 support=len(candidate.supporting_event_ids),
                 validation_score=min(
                     1.0, 0.5 + candidate.heldout_composition_delta
@@ -444,10 +445,7 @@ def _compose_adopted_candidate_plan(
             paths.append(
                 [
                     candidate.id,
-                    *[
-                        f"bind:{variable}=same_{variable}"
-                        for variable in sorted(candidate.typed_role_variables)
-                    ],
+                    *binding_paths,
                     *[
                         "relation:"
                         + ":".join(
@@ -507,6 +505,10 @@ def _compose_adopted_candidate_plan(
             ),
         )
     return None
+
+
+def _step_state_requirements(step: dict) -> set[str]:
+    return {f"state:{normalize_label(str(value))}" for value in step.get("requires", [])}
 
 
 def _step_numbers(step: dict, field: str) -> dict[str, float]:

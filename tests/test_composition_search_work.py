@@ -120,3 +120,20 @@ def test_candidate_resource_preflight_accounts_for_replenishment_and_intermediat
     assert not _candidate_resources_fail(state, steps, {"energy": 1})
     assert _candidate_resources_fail(state, steps, {"energy": 0})
     assert _candidate_resources_fail(state, steps, {"energy": 2})
+
+
+def test_candidate_missing_initial_state_uses_ordinary_search():
+    from experiments.resource_break_even import prepare
+
+    state = prepare(22441, 4)
+    candidate = state.unnamed_concept_candidates["permit"]
+    candidate.structural_schema["steps"][0]["requires"].append("extra_authorization")
+    args = dict(actor="operator-a", target="device-a", actor_roles=["operator"],
+                target_roles=["device"], start_states=["authorization"],
+                start_variables={"energy": 4}, max_steps=4)
+    work = {}
+    expected = compose_to_effect(state, "run0", "mark3", enable_candidate_concepts=False, **args)
+    assert expected.primitive_ids
+    assert compose_to_effect(state, "run0", "mark3", search_diagnostics=work, **args) == expected
+    assert work["candidate_initial_state_rejections"] == 1
+    assert work["candidate_step_attempts"] == work["candidate_resource_rejections"] == 0
