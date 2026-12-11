@@ -68,6 +68,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Long-candidate adoption / 長い候補の採用 / 长候选采纳.** Four supplied hypotheses passed independent adoption panels and raised valid solutions from 64 to 96/96 on a separate panel. The guarded table also solved 96/96. / 事前定義した仮説4件が独立採用検証を通過し、別の測定で正例が64から96/96に改善しました。依存条件付き因子化表も96/96でした。 / 四个预设假设通过独立采纳验证，另设测量面板上的正例由64提升至96/96，保留依赖的因子化表也达到96/96。 [Adoption evaluation / 採用の評価 / 采纳评估](docs/G3.4-Long-Candidate-Adoption-2026-12-11.md)
 
+**Resource precheck / 資源事前検査 / 资源预检.** For candidates of at least four steps, numeric infeasibility can skip candidate execution. The low-resource panel reduced transition checks from 576 to 352 with exact outputs. / 4手以上の候補で資源条件を満たせないことが確定した場合、候補実行を省きます。資源不足の対照で遷移検査は576→352、完全結果は一致しました。 / 至少四步的候选若确定不满足数值资源条件，则跳过候选执行。低资源对照的转换检查从576降至352，完整结果一致。 [Precheck evaluation / 事前検査の評価 / 预检评估](docs/G3.4-Long-Candidate-Adoption-2026-12-11.md#resource-precheck--資源事前検査--资源预检)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*

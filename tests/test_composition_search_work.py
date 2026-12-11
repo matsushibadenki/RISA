@@ -104,3 +104,19 @@ def test_legacy_macro_cannot_bypass_a_supported_exclusive_update():
     exact = compose_to_effect(state, "run0", "mark3", enable_candidate_concepts=False, **args)
     assert exact.primitive_ids
     assert compose_to_effect(state, "run0", "mark3", **args) == exact
+
+
+def test_candidate_resource_preflight_accounts_for_replenishment_and_intermediate_bounds():
+    from risa.core.models import StateVariableSpec
+    from risa.engine.composer import _candidate_resources_fail
+
+    state = RisaState(state_variable_specs={"energy": StateVariableSpec(minimum=0, maximum=3)})
+    steps = [
+        {"state_variable_deltas": {"Energy": 2}},
+        {"numeric_preconditions": {"energy": 3}, "state_variable_deltas": {"energy": -3}},
+        {"state_variable_deltas": {"energy": 1}},
+        {"numeric_preconditions": {"energy": 1}},
+    ]
+    assert not _candidate_resources_fail(state, steps, {"energy": 1})
+    assert _candidate_resources_fail(state, steps, {"energy": 0})
+    assert _candidate_resources_fail(state, steps, {"energy": 2})

@@ -1,6 +1,7 @@
 """Evaluate supplied long hypotheses using independent native adoption panels."""
 from collections import Counter, defaultdict
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -59,7 +60,8 @@ def measure(state, depth, cases, enables_candidate):
         results.append(result.to_dict())
     return dict(correct=correct, negatives=negatives, candidate_solutions=candidate_solutions,
                 solved=sum(score for (_, control, _), score in zip(cases, correct) if control == "valid"),
-                cpu=cpu, work=dict(work), work_by_control=dict(work_by_control)), results
+                cpu=cpu, work=dict(work), work_by_control=dict(work_by_control),
+                result_sha256=sha256(json.dumps(results, sort_keys=True).encode()).hexdigest()), results
 
 
 def evaluate(manifest):
@@ -124,7 +126,8 @@ def evaluate(manifest):
                         assert expected == measure(restored, depth, cases, arm == "on")[1]
                         save_state(restored, directory)
                         assert before == path.read_bytes()
-                    arms[arm] = dict(metrics, saved_bytes=len(before), save_cpu=save_cpu, restore_cpu=restore_cpu)
+                    arms[arm] = dict(metrics, saved_bytes=len(before), save_cpu=save_cpu, restore_cpu=restore_cpu,
+                                     snapshot_sha256=sha256(before).hexdigest())
                 rows.append(dict(seed=seed, depth=depth, repeats=repeats, adoption=adoption, adoption_cpu=adoption_cpu, arms=arms))
     return rows
 

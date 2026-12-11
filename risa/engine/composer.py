@@ -23,6 +23,7 @@ from risa.engine.role_induction import (
     effective_query_entity_role_bindings,
     effective_query_target_roles,
 )
+from risa.engine.state_variables import apply_variable_deltas
 from risa.engine.transitions import apply_primitive_transition
 
 
@@ -143,6 +144,7 @@ def compose_to_effect(
         search_diagnostics.clear()
         search_diagnostics.update(dict(expanded_nodes=0, primitive_scan_count=0,
             eligible_primitives=0, successor_candidates=0, plan_candidates=0, depth_cutoffs=0,
+            candidate_resource_rejections=0,
             candidate_step_attempts=0, transition_checks=0, grounding_event_reads=0, index_build_event_reads=0, grounding_signature_checks=0, grounding_lookup_probes=0))
     action = normalize_label(start_action)
     effect = normalize_label(target_effect)
@@ -356,6 +358,9 @@ def _compose_adopted_candidate_plan(
         raw_steps = candidate.structural_schema.get("steps", [])
         if not isinstance(raw_steps, list) or not raw_steps or len(raw_steps) > max_steps:
             continue
+        if len(raw_steps) >= 4 and _candidate_resources_fail(state, raw_steps, initial_variables):
+            _count_search(search_diagnostics, "candidate_resource_rejections")
+            continue
         available_states = set(initial_states)
         available_variables = dict(initial_variables)
         primitive_ids: list[str] = []
@@ -367,7 +372,9 @@ def _compose_adopted_candidate_plan(
             normalize_label(event.action)
             for key in candidate.supporting_event_ids
             if (event := state.events_by_id.get(key)) is not None and event.state_group_updates
-        } if state.exclusive_state_groups else set()
+        } if state.exclusive_state_groups and any(
+            isinstance(step, dict) and "state_group_updates" not in step for step in raw_steps
+        ) else set()
         applicable = True
         for index, raw_step in enumerate(raw_steps):
             if not isinstance(raw_step, dict):
@@ -408,18 +415,8 @@ def _compose_adopted_candidate_plan(
                     normalize_label(str(group)): normalize_label(str(value))
                     for group, value in raw_step.get("state_group_updates", {}).items()
                 },
-                numeric_preconditions={
-                    normalize_label(str(name)): float(value)
-                    for name, value in dict(
-                        raw_step.get("numeric_preconditions", {})
-                    ).items()
-                },
-                state_variable_deltas={
-                    normalize_label(str(name)): float(value)
-                    for name, value in dict(
-                        raw_step.get("state_variable_deltas", {})
-                    ).items()
-                },
+                numeric_preconditions=_step_numbers(raw_step, "numeric_preconditions"),
+                state_variable_deltas=_step_numbers(raw_step, "state_variable_deltas"),
                 output_states=effects,
                 evidence_event_ids=set(candidate.supporting_event_ids),
                 support=len(candidate.supporting_event_ids),
@@ -510,6 +507,31 @@ def _compose_adopted_candidate_plan(
             ),
         )
     return None
+
+
+def _step_numbers(step: dict, field: str) -> dict[str, float]:
+    return {normalize_label(str(name)): float(value) for name, value in dict(step.get(field, {})).items()}
+
+
+def _candidate_resources_fail(state: RisaState, steps: list, initial_variables: dict[str, float]) -> bool:
+    """Prove numeric infeasibility in step order before constructing any trace."""
+    variables = initial_variables
+    for step in steps:
+        if not isinstance(step, dict):
+            return False
+        try:
+            requirements = _step_numbers(step, "numeric_preconditions")
+            deltas = _step_numbers(step, "state_variable_deltas")
+        except (TypeError, ValueError, OverflowError):
+            return False
+        if not all(variables.get(name, 0.0) >= minimum for name, minimum in requirements.items()):
+            return True
+        variables = apply_variable_deltas(
+            state.state_variable_specs, variables, deltas
+        )
+        if variables is None:
+            return True
+    return False
 
 
 def _candidate_identity_constraints_match(
