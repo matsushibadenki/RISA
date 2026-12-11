@@ -1,0 +1,12 @@
+{
+  "world_seeds": [25409, 25531, 25633],
+  "length": 8,
+  "queries_per_phase": 192,
+  "window": 32,
+  "forced_per_arm": 4,
+  "relative_margin": 0.05,
+  "schedules": [
+    [[2, "resource", 5], [8, "resource", 75], [4, "state", 50], [4, "resource", 50], [2, "resource", 5]],
+    [[8, "resource", 75], [2, "resource", 5], [4, "state", 50], [8, "resource", 75], [8, "resource", 0]]
+  ]
+}

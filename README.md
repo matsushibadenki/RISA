@@ -74,6 +74,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Failure position / 失敗位置 / 失败位置.** Numeric precheck now uses one scratch dictionary per candidate. At low failure rates, late resource failures can reduce search work; total savings were unconfirmed. / 資源事前検査では候補ごとに作業用辞書を1つ使います。低不足率でも後半の資源不足では検索を減らせましたが、総費用削減は確認できませんでした。 / 数值预检每个候选只使用一个临时字典。低失败率下后期资源失败可减少搜索，整体成本节省未证实。 [Failure-position evaluation / 失敗位置の評価 / 失败位置评估](docs/G3.4-Precheck-Failure-Position-2026-12-11.md)
 
+**Adaptive precheck / 適応事前検査 / 自适应预检.** Single-execution adaptation preserved complete results and snapshots under shifts within one world. Search and decision savings over fixed on did not replicate across hash seeds. / 同一world内の負荷変化で単一実行の適応方式を比較し、完全結果と保存復元の一致を確認しました。固定オンに対する検索・判断の短縮はhash seed間で再現しませんでした。 / 同一世界内负荷变化时，单次执行自适应方案保持完整结果与快照一致，但相对固定开启的搜索和决策节省未在不同哈希种子间复现。 [Evaluation / 評価 / 评估](docs/G3.4-Single-Execution-Precheck-2026-12-12.md)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*
