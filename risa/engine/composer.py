@@ -361,6 +361,13 @@ def _compose_adopted_candidate_plan(
         primitive_ids: list[str] = []
         paths: list[list[str]] = []
         removed_states: set[str] = set()
+        # Older schemas omitted group updates. Their support can identify
+        # actions that need exact ordinary search until the schema is relearned.
+        legacy_group_actions = {
+            normalize_label(event.action)
+            for key in candidate.supporting_event_ids
+            if (event := state.events_by_id.get(key)) is not None and event.state_group_updates
+        } if state.exclusive_state_groups else set()
         applicable = True
         for index, raw_step in enumerate(raw_steps):
             if not isinstance(raw_step, dict):
@@ -370,7 +377,8 @@ def _compose_adopted_candidate_plan(
             effects = {
                 normalize_label(str(value)) for value in raw_step.get("effects", [])
             }
-            if not step_action or not effects:
+            if (not step_action or not effects
+                    or (step_action in legacy_group_actions and "state_group_updates" not in raw_step)):
                 applicable = False
                 break
             primitive_id = f"derived:{candidate.id}:step:{index + 1}"
@@ -395,6 +403,10 @@ def _compose_adopted_candidate_plan(
                 consumed_states={
                     f"state:{normalize_label(str(value))}"
                     for value in raw_step.get("consumes", [])
+                },
+                state_group_updates={
+                    normalize_label(str(group)): normalize_label(str(value))
+                    for group, value in raw_step.get("state_group_updates", {}).items()
                 },
                 numeric_preconditions={
                     normalize_label(str(name)): float(value)

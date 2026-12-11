@@ -76,6 +76,7 @@ def factorized_table(state):
             input_conditions={'process:' + event.action},
             input_state_conditions={'state:' + x for x in event.preconditions},
             consumed_states={'state:' + x for x in event.consumed_states},
+            state_group_updates=event.state_group_updates,
             numeric_preconditions=event.numeric_preconditions, state_variable_deltas=event.state_variable_deltas,
             output_states=set(event.observed_effects), adopted=True, adoption_score=1)
         signature = json.dumps(primitive.to_dict(), sort_keys=True)

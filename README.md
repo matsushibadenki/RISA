@@ -64,6 +64,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Transfer to longer plans / 長い計画への転移 / 长计划迁移.** From two-step training episodes, the planner solved all 12 valid four-, six- and eight-step cases in each arm. Candidate reuse saw no adoption opportunity. / 最大2手の学習から、4・6・8手の正例12件を各方式で全件解決しました。採用済み候補の適用機会はありませんでした。 / 从最长两步的训练中，各方案均解决了4、6、8步的全部12个正例。本实验中未出现已采纳候选的适用机会。 [Depth transfer / 深さ別の評価 / 深度迁移](docs/G3.4-Depth-Transfer-2026-12-11.md)
 
+**Shared-resource order / 共有資源の順序 / 共享资源顺序.** Candidate execution now preserves exclusive-state updates. In the fixed long-plan control, invalid order acceptance fell from 12/12 to zero. / 候補実行が排他状態の更新を保持し、固定した長い計画の対照で誤順序の受理が12/12から0件になりました。 / 候选执行保留互斥状态更新，固定长计划对照中错误顺序的接受由12/12降至零。 [Order evaluation / 順序の評価 / 顺序评估](docs/G3.4-Candidate-Order-2026-12-11.md)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*

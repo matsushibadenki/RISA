@@ -1018,6 +1018,10 @@ def _event_state_requirements(event: Event) -> tuple[str, ...]:
 
 
 def _event_step_signature(event: Event) -> tuple[object, ...]:
+    group_updates = tuple(sorted(
+        (normalize_label(group), normalize_label(value))
+        for group, value in event.state_group_updates.items()
+    ))
     return (
         normalize_label(event.action),
         _event_state_requirements(event),
@@ -1025,11 +1029,12 @@ def _event_step_signature(event: Event) -> tuple[object, ...]:
         tuple(sorted((normalize_label(key), float(value)) for key, value in event.numeric_preconditions.items())),
         tuple(sorted((normalize_label(key), float(value)) for key, value in event.state_variable_deltas.items())),
         _normalized_tuple(event.observed_effects),
+        *((group_updates,) if group_updates else ()),
     )
 
 
 def _step_schema(signature: tuple[object, ...]) -> dict[str, object]:
-    action, requirements, consumed, numeric, deltas, effects = signature
+    action, requirements, consumed, numeric, deltas, effects, *group_updates = signature
     return {
         "action": action,
         "target_variable": "target",
@@ -1038,6 +1043,7 @@ def _step_schema(signature: tuple[object, ...]) -> dict[str, object]:
         "numeric_preconditions": dict(numeric),
         "state_variable_deltas": dict(deltas),
         "effects": list(effects),
+        **({"state_group_updates": dict(group_updates[0])} if group_updates else {}),
     }
 
 

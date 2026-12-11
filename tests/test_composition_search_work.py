@@ -87,3 +87,20 @@ def test_zero_step_budget_cannot_execute_an_adopted_primitive():
     assert not compose_to_effect(state, "start", "goal", max_steps=0, search_diagnostics=work).primitive_ids
     assert work["depth_cutoffs"] == 1
     assert work["transition_checks"] == 0
+
+
+def test_legacy_macro_cannot_bypass_a_supported_exclusive_update():
+    from experiments.candidate_order_evaluation import fixture, seeded_candidate
+
+    events = fixture(20243, 4)
+    state = train_events(RisaState(), events, TrainingOptions(enable_metabolism=False, enable_replay=False))
+    invalid = seeded_candidate(events, [0, 1, 2, 3], "legacy")
+    for step in invalid.structural_schema["steps"]:
+        del step["state_group_updates"]
+    state.unnamed_concept_candidates = {invalid.id: invalid}
+    rebuild_candidate_inference_index(state)
+    args = dict(actor="operator-a", target="device-a", actor_roles=["operator"],
+                target_roles=["device"], start_variables={"energy": 4}, max_steps=4)
+    exact = compose_to_effect(state, "run0", "mark3", enable_candidate_concepts=False, **args)
+    assert exact.primitive_ids
+    assert compose_to_effect(state, "run0", "mark3", **args) == exact
