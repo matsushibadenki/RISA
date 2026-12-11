@@ -1,7 +1,7 @@
 """Compare version-pinned adoption with baseline and full panel rechecking."""
 from dataclasses import replace
 from hashlib import sha256
-from itertools import product
+from itertools import combinations, product
 import json
 from pathlib import Path
 from random import Random
@@ -17,6 +17,7 @@ from risa.engine.runtime import TrainingOptions, train_events
 
 MANIFEST = Path(__file__).with_name("g3_primitive_provenance_manifest.json")
 SOURCE = "independent-transition-panel"
+MEASUREMENT_SOURCE = "factorial-transfer"
 
 
 def transfer_requests(spec, families):
@@ -41,6 +42,31 @@ def transfer_requests(spec, families):
                           expected=spec["rule"] == "independent" and variation == "intact" and energy >= 3))
     Random(spec["measurement_seed"]).shuffle(cases)
     return cases
+
+
+def audit_partitions(training, observations, cases, source_lineage):
+    """Reject shared origins even when individual record IDs or source labels differ."""
+    partitions = {
+        "training": {
+            "origin": {source_lineage[event.source] for event in training},
+            "entity": {entity for event in training for entity in (event.actor, event.target) if entity},
+        },
+        "validation": {
+            "origin": {source_lineage[source] for source, _ in observations},
+            "entity": {case[field] for _, case in observations for field in ("actor", "target")},
+        },
+        "measurement": {
+            "origin": {source_lineage[MEASUREMENT_SOURCE]},
+            "entity": {case[field] for case in cases for field in ("actor", "target")},
+        },
+    }
+    for left, right in combinations(partitions, 2):
+        for field, keys in partitions[left].items():
+            overlap = keys & partitions[right][field]
+            if overlap:
+                raise ValueError(f"{left}/{right} share {field}: {sorted(overlap)}")
+    return {name: {key: len(values) for key, values in keys.items()}
+            for name, keys in partitions.items()}
 
 
 def install_panels(state, spec):
@@ -91,13 +117,15 @@ def run(manifest):
         training = [e for episode in episodes[:manifest["training_episodes"]] for e in episode]
         baseline = train_events(RisaState(), training, TrainingOptions(enable_metabolism=False, enable_replay=False))
         cases = transfer_requests(spec, manifest["families"])
-        assert {c["actor"] for c in cases}.isdisjoint(e.actor for e in training)
         before, before_answers = measure(baseline, cases, False)
         before.update(roundtrip(baseline, cases, before_answers))
         verified = RisaState.from_dict(baseline.to_dict())
         start = process_time()
         panels, (affected, observation, old_case) = install_panels(verified, spec)
         validation_cpu = process_time() - start
+        observations = [(json.loads(key)[0], record["case"])
+                        for key, record in verified.primitive_validation_observations.items()]
+        partition_audit = audit_partitions(training, observations, cases, manifest["source_lineage"])
         verified_payload = verified.to_dict()
         accepted = sum(p.adopted for p in verified.structural_primitives.values()) - sum(
             p.adopted for p in baseline.structural_primitives.values()
@@ -132,7 +160,7 @@ def run(manifest):
                 assert reference == (state.to_dict(), answers)
                 assert result["snapshot_sha256"] == correction_results["selective"]["snapshot_sha256"]
         rows.append(dict(spec=spec, cases=len(cases), registered_panels=len(panels), newly_adopted=accepted,
-                         validation_cpu=validation_cpu, baseline=before, verified=after, **correction_results))
+                         partition_audit=partition_audit, validation_cpu=validation_cpu, baseline=before, verified=after, **correction_results))
     return dict(manifest=manifest, rows=rows)
 
 

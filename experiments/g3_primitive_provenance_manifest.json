@@ -9,5 +9,11 @@
   "training_episodes": 16,
   "correction": "Replace the positive observation for the distinct-binding g0_prepare_a at revision 2 with explicit inapplicability, then deliver the old revision and replay revision 2.",
   "measurement": "Cartesian cross-branch requests across four action families and two binding types. For each request independently vary resource levels (2,3,5), initial token/connection, and role/identity constraints. Shuffle with the frozen measurement seed. Reference labels derive from resource, binding, role and branch constraints.",
+  "source_lineage": {
+    "source:0": "training-events",
+    "source:1": "training-events",
+    "independent-transition-panel": "validation-panel",
+    "factorial-transfer": "measurement-panel"
+  },
   "arms": ["baseline", "selective", "full_recheck"]
 }
