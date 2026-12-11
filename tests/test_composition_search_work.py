@@ -117,7 +117,9 @@ def test_candidate_resource_preflight_accounts_for_replenishment_and_intermediat
         {"state_variable_deltas": {"energy": 1}},
         {"numeric_preconditions": {"energy": 1}},
     ]
-    assert not _candidate_resources_fail(state, steps, {"energy": 1})
+    initial = {"energy": 1, "other": 2}
+    assert not _candidate_resources_fail(state, steps, initial)
+    assert initial == {"energy": 1, "other": 2}
     assert _candidate_resources_fail(state, steps, {"energy": 0})
     assert _candidate_resources_fail(state, steps, {"energy": 2})
 

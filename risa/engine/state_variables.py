@@ -48,13 +48,16 @@ def apply_variable_deltas(
         candidate[name] = candidate.get(name, 0.0) + delta
 
     for name in deltas:
-        value = candidate[name]
-        spec = specs.get(name, StateVariableSpec())
-        if spec.minimum is not None and value < spec.minimum:
-            return None
-        if spec.maximum is not None and value > spec.maximum:
+        if not variable_in_bounds(specs.get(name), candidate[name]):
             return None
     return candidate
+
+
+def variable_in_bounds(spec: StateVariableSpec | None, value: float) -> bool:
+    return spec is None or not (
+        (spec.minimum is not None and value < spec.minimum)
+        or (spec.maximum is not None and value > spec.maximum)
+    )
 
 
 def _validate_numeric_values(event: Event) -> None:

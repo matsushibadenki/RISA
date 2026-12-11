@@ -23,7 +23,7 @@ from risa.engine.role_induction import (
     effective_query_entity_role_bindings,
     effective_query_target_roles,
 )
-from risa.engine.state_variables import apply_variable_deltas
+from risa.engine.state_variables import variable_in_bounds
 from risa.engine.transitions import apply_primitive_transition
 
 
@@ -517,7 +517,8 @@ def _step_numbers(step: dict, field: str) -> dict[str, float]:
 
 def _candidate_resources_fail(state: RisaState, steps: list, initial_variables: dict[str, float]) -> bool:
     """Prove numeric infeasibility in step order before constructing any trace."""
-    variables = initial_variables
+    # This copy belongs to the precheck, so partial updates are discarded on failure.
+    variables = dict(initial_variables)
     for step in steps:
         if not isinstance(step, dict):
             return False
@@ -528,11 +529,11 @@ def _candidate_resources_fail(state: RisaState, steps: list, initial_variables: 
             return False
         if not all(variables.get(name, 0.0) >= minimum for name, minimum in requirements.items()):
             return True
-        variables = apply_variable_deltas(
-            state.state_variable_specs, variables, deltas
-        )
-        if variables is None:
-            return True
+        for name, delta in deltas.items():
+            value = variables.get(name, 0.0) + delta
+            if not variable_in_bounds(state.state_variable_specs.get(name), value):
+                return True
+            variables[name] = value
     return False
 
 

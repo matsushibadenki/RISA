@@ -72,6 +72,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Precheck break-even / 事前検査の費用回収 / 预检成本回收.** In fixed 4-, 8- and 12-step workloads, numeric precheck improved median search from 25% resource failures and median total from 50% across all lengths. Missing initial states now bypass candidate execution. / 固定した4・8・12手の負荷では、資源不足率25%以上で検索中央値、50%以上で保存復元込み中央値が全長で改善しました。初期状態の前提が欠ける候補は実行を省きます。 / 固定4、8、12步负荷下，不足率达到25%时各长度的搜索中位数改善，达到50%时总成本中位数改善。缺少初始状态前置条件时跳过候选执行。 [Break-even evaluation / 費用回収の評価 / 成本回收评估](docs/G3.4-Resource-Precheck-Break-Even-2026-12-11.md)
 
+**Failure position / 失敗位置 / 失败位置.** Numeric precheck now uses one scratch dictionary per candidate. At low failure rates, late resource failures can reduce search work; total savings were unconfirmed. / 資源事前検査では候補ごとに作業用辞書を1つ使います。低不足率でも後半の資源不足では検索を減らせましたが、総費用削減は確認できませんでした。 / 数值预检每个候选只使用一个临时字典。低失败率下后期资源失败可减少搜索，整体成本节省未证实。 [Failure-position evaluation / 失敗位置の評価 / 失败位置评估](docs/G3.4-Precheck-Failure-Position-2026-12-11.md)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*
