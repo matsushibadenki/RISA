@@ -72,3 +72,18 @@ def test_incompatible_context_skips_grounding_and_transition():
     crowded = context_probe(16)
     assert crowded['work']['transition_checks'] == baseline['work']['transition_checks']
     assert crowded['work']['grounding_event_reads'] == baseline['work']['grounding_event_reads']
+
+
+def test_zero_step_budget_cannot_execute_an_adopted_primitive():
+    from risa.core.models import StructuralPrimitive
+
+    state = RisaState()
+    state.structural_primitives["p"] = StructuralPrimitive(
+        "p", "transition", "joint", input_conditions={"process:start"},
+        output_states={"goal"}, adopted=True,
+    )
+    assert compose_to_effect(state, "start", "goal", max_steps=1).primitive_ids == ["p"]
+    work = {}
+    assert not compose_to_effect(state, "start", "goal", max_steps=0, search_diagnostics=work).primitive_ids
+    assert work["depth_cutoffs"] == 1
+    assert work["transition_checks"] == 0

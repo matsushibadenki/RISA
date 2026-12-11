@@ -1,0 +1,7 @@
+{
+  "seeds": [20107, 20219],
+  "depths": [4, 6, 8],
+  "repeats": 8,
+  "controls": ["valid", "energy", "role", "identity", "budget"],
+  "worlds": ["chain", "join"]
+}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections import deque
+from collections import defaultdict, deque
+from collections.abc import Collection
 
 from risa.core.models import (
     CompositionResult,
@@ -141,10 +142,13 @@ def compose_to_effect(
     if search_diagnostics is not None:
         search_diagnostics.clear()
         search_diagnostics.update(dict(expanded_nodes=0, primitive_scan_count=0,
-            eligible_primitives=0, successor_candidates=0, plan_candidates=0,
+            eligible_primitives=0, successor_candidates=0, plan_candidates=0, depth_cutoffs=0,
             candidate_step_attempts=0, transition_checks=0, grounding_event_reads=0, index_build_event_reads=0, grounding_signature_checks=0, grounding_lookup_probes=0))
     action = normalize_label(start_action)
     effect = normalize_label(target_effect)
+    if max_steps < 1:
+        _count_search(search_diagnostics, "depth_cutoffs")
+        return CompositionResult(target_effect=effect, explanation="The composition step budget is empty.")
     context = {normalize_label(tag) for tag in context_tags or []}
     initial_states = {f"state:{normalize_label(state_name)}" for state_name in start_states or []}
     initial_variables = {
@@ -236,11 +240,21 @@ def compose_to_effect(
     queue = deque([(action, initial_states, initial_variables, [], [], 1.0, 0)])
     best_depth = {(action, frozenset(initial_states), tuple(sorted(initial_variables.items()))): 0}
 
+    primitives_by_action = None
     while queue:
         current_action, available_states, available_variables, primitive_ids, paths, score, depth = queue.popleft()
         if _searched_actions is not None:
             _searched_actions.add(current_action)
         _count_search(search_diagnostics, "expanded_nodes")
+        # A short or rejected query can use the direct scan. A deeper search
+        # groups by action once, preserving the state's Primitive order.
+        if primitives_by_action is None and depth and max_steps > 2:
+            primitives_by_action = defaultdict(list)
+            _count_search(search_diagnostics, "primitive_scan_count", len(state.structural_primitives))
+            for primitive in state.structural_primitives.values():
+                for condition in primitive.input_conditions:
+                    if condition.startswith("process:"):
+                        primitives_by_action[condition].append(primitive)
         applications: dict[int, TransitionApplication] = {}
         for primitive in _adopted_primitives_for_action(
             state,
@@ -255,6 +269,8 @@ def compose_to_effect(
             use_grounding_index=use_grounding_index,
             enable_candidate_concepts=enable_candidate_concepts,
             applications=applications,
+            primitive_pool=(None if primitives_by_action is None
+                            else primitives_by_action.get(f"process:{current_action}", ())),
         ):
             primitive_score = _primitive_score(primitive, context)
             produced_states = sorted(primitive.produced_states)
@@ -294,6 +310,7 @@ def compose_to_effect(
                     ),
                 )
             if depth >= max_steps - 1:
+                _count_search(search_diagnostics, "depth_cutoffs")
                 continue
 
             # Reaching the same action with different resources or states
@@ -616,11 +633,14 @@ def _adopted_primitives_for_action(
     search_diagnostics: dict[str, int] | None = None,
     use_grounding_index: bool = False,
     applications: dict[int, TransitionApplication] | None = None,
+    primitive_pool: Collection[StructuralPrimitive] | None = None,
 ) -> list[StructuralPrimitive]:
-    _count_search(search_diagnostics, "primitive_scan_count", len(state.structural_primitives))
+    if primitive_pool is None:
+        primitive_pool = state.structural_primitives.values()
+    _count_search(search_diagnostics, "primitive_scan_count", len(primitive_pool))
     input_condition = f"process:{action}"
     primitives = []
-    for primitive in state.structural_primitives.values():
+    for primitive in primitive_pool:
         if not (primitive.adopted or (include_supported_alternatives and _is_supported_alternative(primitive))):
             continue
         if input_condition not in primitive.input_conditions or not _context_compatible(primitive.context_tags, context):

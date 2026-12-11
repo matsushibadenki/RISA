@@ -61,6 +61,9 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 [Shared-resource replay / 共有資源再生 / 共享资源重放](docs/G3.4-Shared-Resource-Replay-2026-12-04.md) · [Episode observation / 途中観測 / 中间观测](docs/G3.4-Episode-Observation-2026-12-03.md) · [Independent growth / 独立成長曲線 / 独立增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md)
 
+
+**Transfer to longer plans / 長い計画への転移 / 长计划迁移.** From two-step training episodes, the planner solved all 12 valid four-, six- and eight-step cases in each arm. Candidate reuse saw no adoption opportunity. / 最大2手の学習から、4・6・8手の正例12件を各方式で全件解決しました。採用済み候補の適用機会はありませんでした。 / 从最长两步的训练中，各方案均解决了4、6、8步的全部12个正例。本实验中未出现已采纳候选的适用机会。 [Depth transfer / 深さ別の評価 / 深度迁移](docs/G3.4-Depth-Transfer-2026-12-11.md)
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
 *Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*
