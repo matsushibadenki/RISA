@@ -42,7 +42,9 @@ def rebuild_concepts(state: RisaState, min_support: int = 2, min_actors: int = 2
             Edge(source=concept_id, target=effect_id, relation_type="predicts", evidence_count=pattern.support)
         )
 
-        for actor in pattern.actors:
+        # Compact snapshots keep edge insertion order. Reuse the sorted
+        # membership list so hash randomization cannot reorder these edges.
+        for actor in state.concept_members[concept_id]:
             actor_id = f"entity:{actor}"
             state.graph.add_or_update_edge(
                 Edge(source=actor_id, target=concept_id, relation_type="instance_of", evidence_count=pattern.support)

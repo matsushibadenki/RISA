@@ -26,6 +26,9 @@ AI能否从过去的事件中学习可复用的知识，将其应用于陌生情
 
 ## Current evidence
 
+<details>
+<summary>G1–G3.2 experiments / G1〜G3.2の実験 / G1–G3.2 实验</summary>
+
 | Stage          | What was measured                                                                      | Result and limit                                                                                                                                                                                                                                                                                                                                                                                              |
 | -------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | G1             | Synthetic control, composition, binding, uncertainty and A→B→A drift tasks             | Structural primitives support multi-step planning, but RISA tied the strongest applicable grounded-transition baseline on the main static tasks. The original B drift phase reached 33.3% success. [Report](docs/G1-Comparative-Evaluation-2026-09-08.md)                                                                                                                                                     |
@@ -37,6 +40,8 @@ AI能否从过去的事件中学习可复用的知识，将其应用于陌生情
 
 G3.2 development controls now separate candidate lifecycle, unseen-context transfer and return-cue routing. Candidates support some unseen-context predictions, but strong context-subset tables perform better. In a role-free relational return control, default RISA adapts to B but has 0% immediate A-return accuracy; a shared two-hop role projection restores 100% return accuracy in both RISA and simple tables. This isolates an Event/query evidence-routing limitation, without establishing split/merge/dormancy benefit. Opt-in native two-hop readouts now restore 100% immediate return without supplied role labels, matching the strong tables; 720 complete prediction results agree after reload and full-scan reconstruction. This mode is configured before learning with `RisaState(target_role_readout_hops=2)`; the default remains depth one. An opt-in context-conditioned discovery policy now forms candidates in this fixture; query-backed independent adoption on disposable B copies improves partial nuisance transfer, with 400 labels counted per seed. This is not a measured drift benefit. [Discovery report](docs/G3.2-Context-Conditioned-Discovery-2026-10-03.md). A seven-arm online control with a shared 1,200-label cap now executes merge adoption and parent dormancy. Immediate transfer matches no-merge, then disappears as evidence updates invalidate adoption; strong subset tables retain correct answers without adoption labels. [Online ablation report](docs/G3.2-Role-Online-Ablation-2026-10-03.md). Opt-in reactivation of unchanged validated parents repairs a transient fallback gap after merge expiry (16/120 → 48/120 first-update A nuisance answers), without extra labels; A2 exit still fails and strong tables remain better. [Reactivation report](docs/G3.2-Orphaned-Dormancy-2026-10-03.md). A fixed-budget revalidation control increases pre-update nuisance correctness to 552/1,440, but no-merge matches that result using fewer labels (14,000 versus 22,000 across five seeds); strong subset tables score 1,440 without adoption labels. [Revalidation cost report](docs/G3.2-Revalidation-Budget-2026-10-05.md). No independent G3.2 final evaluation has run. See the [relational cue report](docs/G3.2-Relational-Return-Cue-2026-10-03.md), [G3.2 protocol](docs/G3.2-Drift-Protocol.md) and [current roadmap](docs/ROADMAP.md).
 
+</details>
+
 ### Research status / 研究の現在地 / 研究现状
 
 - **English** · G3.2 found no drift recovery or retention advantage over strong context-subset tables. G3.3 completed the 100,000-event run within the time cap in the optimized diagnostic, with some subsequent runs exceeding the cap. G3.4 tests transfer to unfamiliar combinations and the costs of maintaining the grounding index.
@@ -47,11 +52,18 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 ### Project assessment / 現状の総評 / 项目总评
 
-**English.** RISA is a research platform for world models whose results can be traced back to evidence. Shared-resource experiments preserved complete state, evidence and observation revisions through corrections and save/restore, with total CPU reductions of 14.1–77.8% on the measured fixtures. Swapping only the intermediate observation changed accuracy from 128/128 to 0/128 when a ticket was required; both arms scored 128/128 when the rule did not depend on the ticket. The main open question is whether learned structures improve unseen-combination success beyond a strong dependency-preserving table while reducing marginal storage and search cost. G3.2 found no adaptation advantage, and prior G3.4 evaluations saw no candidate adoption. Prioritize independent growth curves using the same planner across ablations. Concentrate performance work where measurements identify a dominant cost.
+**English.** RISA can preserve evidence through corrections and restoration. In 12 synthetic long-plan conditions, ordinary training solved 64/96 valid queries. Providing the correct action order as a candidate raised this to 96/96 after validation. The factorized table also solved 96/96 with less storage. The next test asks whether RISA can discover useful orders from training episodes alone.
 
-**日本語。** RISAは結果を根拠まで追跡できる世界モデルの研究基盤です。共有資源の検証では、訂正・保存復元をまたいで完全状態・根拠・観測版を保持し、測定条件で総CPUを14.1〜77.8%削減しました。途中観測だけを差し替えた実験では、ticketが必要な条件で正答が128/128から0/128に変わり、非依存条件では両方128/128でした。最大の未解決点は、学習した構造が依存条件を保持する強い表より未知組合せの成功率を高め、同時に保存量と探索量の増分を抑えられるかです。G3.2で適応の優位は確認されず、従来のG3.4比較では候補の採用は0件でした。同じplannerを使う独立worldの成長曲線を優先し、性能改善は計測で支配的と判明した箇所に絞ります。
+**日本語。** RISAは訂正・復元をまたいで根拠を追跡できます。長い計画を問う合成12条件では、通常学習で正例64/96件を解決しました。正しい行動順を候補として与え、採用検証を経ると96/96件に達しました。因子化表もより少ない保存量で96/96件を解決しています。次は訓練エピソードだけから有用な順序を発見できるかを検証します。
 
-**简体中文。** RISA是结果可回溯至证据的世界模型研究平台。共享资源实验在更正与保存恢复后保留完整状态、证据和观测版本，实测总CPU降低14.1–77.8%。仅替换中间观测时，依赖凭证的正确数从128/128降至0/128；凭证无关规则的两组均为128/128。主要待解问题是，学习结构能否超过保留依赖的强表基线，提高未见组合成功率，同时减少边际存储及搜索成本。G3.2未发现适应优势，以往G3.4对照无候选获采纳。优先使用相同规划器测量独立world的增长曲线，性能工作聚焦实测主要开销。
+**简体中文。** RISA可以在更正和恢复后追溯证据。在12组长计划合成条件中，常规学习解决了64/96个正例。将正确动作顺序作为候选提供并验证后，解决了96/96个正例。因子化表也以更少的存储解决了96/96个正例。下一步验证能否仅从训练片段发现有用的顺序。
+
+[Discovery audit and reproduction / 候補発見の検証と再現手順 / 候选发现评估与复现步骤](docs/G3.4-Native-Discovery-2026-12-12.md)
+
+<details>
+<summary>G3.4 experiments / G3.4の実験 / G3.4 实验</summary>
+
+**Evidence / 根拠 / 证据.** Shared-resource replay preserved state, evidence and revisions while reducing measured CPU by 14.1–77.8%. Swapping observations changed ticket-dependent accuracy from 128/128 to 0/128. Independent controls stayed at 128/128. / 共有資源の再生は状態・根拠・版を保持し、測定CPUを14.1〜77.8%削減しました。観測の差し替えでticket依存の正答は128/128から0/128に変化し、非依存は128/128のままでした。 / 共享资源重放保留状态、证据和版本，实测CPU降低14.1–77.8%。交换观测使依赖凭证的正确数从128/128降到0/128，无依赖时保持128/128。
 
 **G3.4 update / 追試結果 / 复测结果.** With action coverage held equal, the factorized table solved all valid unseen paths at 48 Events and RISA at 96. Neither candidate enabling nor two-step macro transfer showed a candidate gain. The three arms had zero false accepts. / action族を均等に提示した追試では、未知の正例を因子化表は48 Event、RISAは96 Eventで全件解決しました。候補の追加利得は2段macroでも確認されず、全方式で誤受理0でした。 / 动作族均衡时，因子化表在48 Event、RISA在96 Event解出所有未见正例。两步宏同样无候选增益，各方案误接受为零。 [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
 
@@ -76,17 +88,20 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 **Adaptive precheck / 適応事前検査 / 自适应预检.** Single-execution adaptation preserved complete results and snapshots under shifts within one world. Search and decision savings over fixed on did not replicate across hash seeds. / 同一world内の負荷変化で単一実行の適応方式を比較し、完全結果と保存復元の一致を確認しました。固定オンに対する検索・判断の短縮はhash seed間で再現しませんでした。 / 同一世界内负荷变化时，单次执行自适应方案保持完整结果与快照一致，但相对固定开启的搜索和决策节省未在不同哈希种子间复现。 [Evaluation / 評価 / 评估](docs/G3.4-Single-Execution-Precheck-2026-12-12.md)
 
+</details>
+
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
-*Reviewed 2026-12-10 / 2026年12月10日確認 / 2026年12月10日核对*
+*Reviewed 2026-12-12 / 2026年12月12日確認 / 2026年12月12日核对*
 
 | Status | English | 日本語 | 简体中文 |
 | --- | --- | --- | --- |
 | 🟢 [Done] | **Early transfer diagnosis.** Minimum support limited the learned Primitives at 24 Events, and the adoption score limited them at 48. Joint grounding continued to reject role and identity counterexamples in the measured worlds. | **初期転移の切り分け。** 24 Eventでは支持件数、48 Eventでは採用スコアが通常Primitiveの利用を制約しました。検証したworldでは、役割・identityの反例をjoint接地で棄却できました。 | **早期迁移归因。** 24个Event时受最小支持量限制，48个Event时受采纳分数限制。测试world中，联合接地仍能拒绝角色和身份反例。 |
 | 🟢 [Done] | **Transition verifier.** At 48 training Events, verified signals improved valid unseen solutions from 0/32 to 32/32 with zero false accepts. Contradictory observations produced zero new adoptions. All 2,880 results matched after cold reload. | **遷移検証器。** 48学習Eventの隔離実験で、検証信号により未知の正例が0/32から32/32に改善し、誤受理は0件でした。矛盾する観測では新規採用0件。冷復元後も2,880件の完全結果が一致しました。 | **转换验证器。** 48个训练Event的隔离实验中，验证信号使未见正例从0/32增至32/32，误接受为零。冲突观测未触发新采纳。冷恢复后2,880条完整结果一致。 |
 | 🟢 [Done] | **Versioned adoption evidence.** The adoption threshold remains 0.55. Corrected worlds matched a full recheck, including plan evidence and canonical snapshots after restore. The four observed corrections each invalidated one of 16 panels. | **採用根拠の版管理。** 採用閾値は0.55のままです。4件の訂正は各16パネル中1件を失効させ、根拠込みの計画結果と復元後の保存内容は全件再検証と一致しました。 | **采纳证据的版本管理。** 采纳阈值维持0.55。4次更正各使16组验证中的1组失效，带证据的规划结果与恢复后快照均与全量复验一致。 |
-| 🟠 [Next] | **Broaden task and correction coverage.** The new generator varies requests within the same transition contract. Measure additional action families and corrections shared across many panels. | **課題と訂正範囲の拡大。** 別生成器は同じ遷移仕様内のqueryを変えています。異なるaction族と、多数の検証に共有される訂正の費用を測ります。 | **扩展任务与更正覆盖范围。** 新生成器在相同转换契约内改变请求。后续评估其他动作族，以及多组验证共享更正时的成本。 |
-| 🟠 [Next] | **Establish a structural advantage.** In the balanced comparison, the strong factorized table solved all valid unseen paths at 48 Events, while RISA reached the same level at 96 with a larger snapshot. Candidate reuse has yet to show gains in success, marginal storage or search work. | **学習構造の利得を実証。** 均等提示では因子化表が48 Eventで未知の正例を全件解決し、RISAは96 Eventで同水準に達しました。RISAの保存量は大きく、候補再利用による成功率・追加保存量・探索量の改善は未確認です。 | **验证学习结构的收益。** 均衡对照中，因子化表在48个Event时解决所有未见正例，RISA在96个Event达到同等水平且快照更大。候选复用在成功率、边际存储或搜索工作量上的收益尚未证实。 |
+| 🟢 [Done] | **Discovery audit.** Native temporal proposals spanned at most two steps. Across two hash seeds, 1,920 complete results, work counts and 48 snapshots agreed after fixing traversal and edge order. | **候補発見の検証。** 通常学習の時系列候補は最長2手でした。探索と辺の登録順を修正し、2通りのハッシュ設定で完全結果1,920件・探索量・保存48件が一致しました。 | **候选发现评估。** 常规学习的时序候选最长两步。修复搜索和边的登记顺序后，两种哈希种子下1,920份完整结果、搜索工作量和48份快照一致。 |
+| 🟠 [Next] | **Learn longer plans.** Test new transition rules under the same planner and label budget. Compare unseen success, false accepts, added storage and search work against the factorized table. | **長い計画の学習。** 遷移規則を変え、探索器とラベル予算を揃えます。未知組合せの成功率・誤受理・追加保存量・探索量を因子化表と比較します。 | **学习长计划。** 改变转换规则，统一规划器和标签预算，与因子化表比较未见组合成功率、误接受、新增存储和搜索工作量。 |
+| 🔴 [Later] | Revisit adaptive prechecks after profiling the learned plans. Check repeated 100k runs before attempting 1M. | 学習した計画で費用を測ってから適応事前検査を再検討します。100万件への拡張前に10万件での安定性を確認します。 | 测量学得计划的开销后再评估自适应预检。扩至百万条前先验证十万条的稳定性。 |
 
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
@@ -178,16 +193,17 @@ State files use compact JSON by default. The schema and values are unchanged; Py
 
 ## Roadmap
 
-- [Done] G0–G2.6: structured-event semantics, targeted comparisons, candidate lifecycle, induced roles and persistence checks.
-- [Done] G3.1: indexed prediction access and bounded Replay selection measured through 100k synthetic events.
-- [Done] G3.2 groundwork: mechanism switches, drift metrics, online runner, probe-backed candidate adoption, and separate pilots that exercise split and merge/dormancy switches. The combined drift fixture still lacks these opportunities.
-- [Done] G3.2: closed the drift-development cycle as a documented negative result; the independent final set remains unused.
-- [Done] G3.3 profiling runner: real training stages, bounded subprocesses, planning, compaction and save/load checks; chronological change detection now avoids full-history sorting. [Protocol](docs/G3.3-End-to-End-Protocol.md).
-- [Done] G3.3 initial capacity diagnostic: 1k completes with 12/12 correct predictions and exact reload results; 10k/100k exceed the fixed budget at a 4k completed checkpoint. [Report](docs/G3.3-End-to-End-Evaluation-2026-10-07.md).
-- [Done] G3.3: optimized prediction, metabolism and learning complete 1k/10k/100k under the unchanged 45-second cap, in 0.274/2.781/40.314 seconds. All scales have 12/12 correct predictions and exact compaction/reload results; 18 persisted checkpoints match frozen Git functions. [Report](docs/G3.3-Incremental-Scale-Evaluation-2026-10-07.md).
-- [Later] 1M capacity: review the 2.045GiB peak RSS at 100k and persistence costs first.
-- [Next] G3.4: measure structure growth, description length, storage per event, candidate generation and planner work per query.
-- [Later] G4: test second-generation concepts, self-formed hierarchy and transfer to a new small world using lineage-disjoint held-out evidence.
+- 🟢 [Done] G0–G2.6: structured-event semantics, targeted comparisons, candidate lifecycle, induced roles and persistence checks.
+- 🟢 [Done] G3.1: indexed prediction access and bounded Replay selection measured through 100k synthetic events.
+- 🟢 [Done] G3.2 groundwork: mechanism switches, drift metrics, online runner, probe-backed candidate adoption, and separate pilots that exercise split and merge/dormancy switches. The combined drift fixture still lacks these opportunities.
+- 🟢 [Done] G3.2: closed the drift-development cycle as a documented negative result; the independent final set remains unused.
+- 🟢 [Done] G3.3 profiling runner: real training stages, bounded subprocesses, planning, compaction and save/load checks; chronological change detection now avoids full-history sorting. [Protocol](docs/G3.3-End-to-End-Protocol.md).
+- 🟢 [Done] G3.3 initial capacity diagnostic: 1k completes with 12/12 correct predictions and exact reload results; 10k/100k exceed the fixed budget at a 4k completed checkpoint. [Report](docs/G3.3-End-to-End-Evaluation-2026-10-07.md).
+- 🟢 [Done] G3.3 single run completed 1k/10k/100k under the unchanged 45-second cap, in 0.274/2.781/40.314 seconds. All scales had 12/12 correct predictions and exact compaction/reload results; 18 persisted checkpoints match frozen Git functions. [Report](docs/G3.3-Incremental-Scale-Evaluation-2026-10-07.md). [Later runs exceeded the cap.](docs/Scale-Stability-2026-10-09.md)
+- 🔴 [Later] 1M capacity: review the 2.045GiB peak RSS at 100k and persistence costs first.
+- 🟢 [Done] G3.4 [Independent growth curves / 独立worldの成長曲線 / 独立世界增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md) · [Balanced transfer / 均等提示の転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
+- 🟠 [Next] G3.4 [Discover longer plans from training episodes / 訓練エピソードから長い計画を発見 / 从训练片段发现长计划](docs/ROADMAP.md)
+- 🔴 [Later] G4: test second-generation concepts, self-formed hierarchy and transfer to a new small world using lineage-disjoint held-out evidence.
 
 The long-term test is whether more experience produces more reusable structure, lower marginal storage and search cost, and higher success on unseen problems **at the same time**. If structure counts and costs grow roughly with the event log while only accuracy improves, the condensation hypothesis needs revision. The [roadmap](docs/ROADMAP.md) defines the evidence gates and later research options.
 

@@ -64,7 +64,25 @@ def measure(state, depth, cases, enables_candidate):
                 result_sha256=sha256(json.dumps(results, sort_keys=True).encode()).hexdigest()), results
 
 
-def evaluate(manifest):
+def measure_roundtrip(model, depth, cases, enabled):
+    metrics, expected = measure(model, depth, cases, enabled)
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "state.json"
+        start = process_time()
+        save_state(model, directory)
+        save_cpu = process_time() - start
+        before = path.read_bytes()
+        start = process_time()
+        restored = load_state(directory)
+        restore_cpu = process_time() - start
+        assert expected == measure(restored, depth, cases, enabled)[1]
+        save_state(restored, directory)
+        assert before == path.read_bytes()
+    return dict(metrics, saved_bytes=len(before), save_cpu=save_cpu, restore_cpu=restore_cpu,
+                snapshot_sha256=sha256(before).hexdigest())
+
+
+def evaluate(manifest, *, audit_native=False):
     rows = []
     for seed in manifest["seeds"]:
         for depth in manifest["depths"]:
@@ -113,26 +131,31 @@ def evaluate(manifest):
                 adoption_cpu = process_time() - adoption_start
                 cases = partitions["measurement"]
                 for arm, model in (("on", state), ("off", state), ("table", factorized_table(state))):
-                    metrics, expected = measure(model, depth, cases, arm == "on")
-                    with TemporaryDirectory() as directory:
-                        path = Path(directory) / "state.json"
-                        start = process_time()
-                        save_state(model, directory)
-                        save_cpu = process_time() - start
-                        before = path.read_bytes()
-                        start = process_time()
-                        restored = load_state(directory)
-                        restore_cpu = process_time() - start
-                        assert expected == measure(restored, depth, cases, arm == "on")[1]
-                        save_state(restored, directory)
-                        assert before == path.read_bytes()
-                    arms[arm] = dict(metrics, saved_bytes=len(before), save_cpu=save_cpu, restore_cpu=restore_cpu,
-                                     snapshot_sha256=sha256(before).hexdigest())
+                    arms[arm] = measure_roundtrip(model, depth, cases, arm == "on")
+                if audit_native:
+                    # Train independently so even the supplied adoption panels cannot
+                    # affect discovery, query results or the native snapshot.
+                    native = train_events(RisaState(), fixture(seed, depth, repeats),
+                                          TrainingOptions(enable_metabolism=False, enable_replay=False))
+                    candidates = native.unnamed_concept_candidates.values()
+                    lengths = [len(c.structural_schema.get("steps", [])) for c in candidates
+                               if c.structural_schema.get("kind") == "temporal_sequence"]
+                    arms["native"] = dict(
+                        measure_roundtrip(native, depth, cases, True),
+                        proposals=len(candidates), temporal_lengths=sorted(lengths),
+                        adopted=sum(c.lifecycle_status == "adopted" for c in candidates),
+                    )
                 rows.append(dict(seed=seed, depth=depth, repeats=repeats, adoption=adoption, adoption_cpu=adoption_cpu, arms=arms))
     return rows
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    Path(sys.argv[1]).write_text(json.dumps(evaluate(json.loads(MANIFEST.read_text())), sort_keys=True) + "\n")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--audit-native", action="store_true",
+                        help="Also measure the trained model without injecting a hypothesis.")
+    args = parser.parse_args()
+    rows = evaluate(json.loads(MANIFEST.read_text()), audit_native=args.audit_native)
+    args.output.write_text(json.dumps(rows, sort_keys=True) + "\n")

@@ -139,3 +139,45 @@ def test_candidate_missing_initial_state_uses_ordinary_search():
     assert compose_to_effect(state, "run0", "mark3", search_diagnostics=work, **args) == expected
     assert work["candidate_initial_state_rejections"] == 1
     assert work["candidate_step_attempts"] == work["candidate_resource_rejections"] == 0
+
+
+def test_equal_depth_primitive_choice_and_evidence_survive_sorted_json(tmp_path):
+    from risa.core.models import StructuralPrimitive
+    from risa.engine.persistence import load_state, save_state
+
+    state = RisaState()
+    for name, score in [('z', 0.9), ('b', 0.9), ('a', 0.5)]:
+        state.structural_primitives[name] = StructuralPrimitive(
+            name, 'transition', 'local', input_conditions={'process:prepare'},
+            output_states={'done'}, adopted=True, adoption_score=score)
+    expected = compose_to_effect(state, 'prepare', 'done')
+    assert expected.primitive_ids == ['b']
+    assert expected.supporting_paths == [['process:prepare', 'b', 'state:done']]
+    save_state(state, tmp_path)
+    saved = (tmp_path / 'state.json').read_bytes()
+    restored = load_state(tmp_path)
+    assert compose_to_effect(restored, 'prepare', 'done') == expected
+    save_state(restored, tmp_path)
+    assert (tmp_path / 'state.json').read_bytes() == saved
+
+
+def test_successor_choice_and_work_are_independent_of_adjacency_order(monkeypatch):
+    from risa.core.models import Edge, StructuralPrimitive
+
+    state = RisaState()
+    for action in ('start', 'weak', 'left', 'right'):
+        state.structural_primitives[action] = StructuralPrimitive(
+            action, 'transition', 'local', input_conditions={f'process:{action}'},
+            output_states={'ready' if action == 'start' else 'done'}, adopted=True,
+            adoption_score=1.0)
+    edges = [Edge('process:start', f'process:{action}', 'precedes', evidence_count=count)
+             for action, count in [('weak', 1), ('left', 3), ('right', 3)]]
+    runs = []
+    for order in (edges, edges[::-1]):
+        monkeypatch.setattr(state.graph, 'outgoing', lambda source: order)
+        work = {}
+        result = compose_to_effect(state, 'start', 'done', max_steps=2, search_diagnostics=work)
+        runs.append((result, work))
+    assert runs[0] == runs[1]
+    assert runs[0][0].primitive_ids == ['start', 'left']
+    assert runs[0][0].score == 1.0

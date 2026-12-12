@@ -249,7 +249,7 @@ def compose_to_effect(
             _searched_actions.add(current_action)
         _count_search(search_diagnostics, "expanded_nodes")
         # A short or rejected query can use the direct scan. A deeper search
-        # groups by action once, preserving the state's Primitive order.
+        # groups by action once. Only applicable alternatives need ordering.
         if primitives_by_action is None and depth and max_steps > 2:
             primitives_by_action = defaultdict(list)
             _count_search(search_diagnostics, "primitive_scan_count", len(state.structural_primitives))
@@ -694,6 +694,11 @@ def _adopted_primitives_for_action(
         primitives.append(primitive)
         if applications is not None:
             applications[id(primitive)] = application
+    # BFS keeps the first equal-depth arrival. JSON reload can reorder the
+    # Primitive map, so prefer stronger local evidence, then a stable ID.
+    # Derived candidates retain their separate fallback priority.
+    if len(primitives) > 1:
+        primitives.sort(key=lambda item: (-_primitive_score(item, context), item.id))
     if enable_candidate_concepts:
         primitives.extend(
             _candidate_primitives_for_action(
@@ -760,6 +765,9 @@ def next_actions(state: RisaState, action: str, context: set[str]) -> list[tuple
             continue
         evidence_score = min(1.0, edge.evidence_count / 3.0)
         edges.append((edge.target.removeprefix("process:"), max(0.2, evidence_score)))
+    # Graph adjacency is a set. Never let its hash order choose the path.
+    if len(edges) > 1:
+        edges.sort(key=lambda item: (-item[1], item[0]))
     return edges
 
 
