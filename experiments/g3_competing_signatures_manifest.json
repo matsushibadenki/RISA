@@ -1,0 +1,37 @@
+{
+  "seed_worlds": [42709, 43133, 43607],
+  "families": {
+    "permit": {
+      "goal": "released", "max_energy": 24, "valid_energy": 12,
+      "steps": [
+        {"requires": ["ready"], "effects": ["permit"], "updates": {"permit_group": "permit"}, "energy_min": 1, "delta": -1},
+        {"requires": ["permit"], "effects": ["inspection"], "energy_min": 1, "delta": -1},
+        {"requires": ["inspection"], "effects": ["locked"], "updates": {"permit_group": "locked"}, "energy_min": 1, "delta": -1},
+        {"requires": ["inspection", "locked"], "effects": ["released"], "energy_min": 1, "delta": -1}
+      ]
+    },
+    "key": {
+      "goal": "delivered", "max_energy": 24, "valid_energy": 12,
+      "steps": [
+        {"requires": ["ready"], "effects": ["key"], "energy_min": 1, "delta": -1},
+        {"requires": ["key"], "effects": ["opened"], "energy_min": 1, "delta": -1},
+        {"requires": ["key", "opened"], "effects": ["charged"], "consumes": ["key"], "energy_min": 1, "delta": 2},
+        {"requires": ["charged"], "effects": ["sealed"], "energy_min": 1, "delta": -1},
+        {"requires": ["sealed"], "effects": ["delivered"], "energy_min": 1, "delta": -1}
+      ]
+    }
+  },
+  "world_widths": [2, 6],
+  "viable_signatures": 2,
+  "variant_rule": {
+    "initial_binding": "matching mode and badge",
+    "local_intermediate_states": true,
+    "first_step_energy_increment_per_variant": 1,
+    "nonviable_missing_edge": 1
+  },
+  "observations_per_pair": 1,
+  "controls": ["valid", "lost_state", "energy", "role", "identity", "budget", "signature_conflict"],
+  "queries_per_signature_and_control": 4,
+  "adoption": {"candidates_per_world": 2, "minimum_gain": 0.05, "bootstrap_samples": 1000},
+  "hash_seeds": [0, 42]
+}

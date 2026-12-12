@@ -46,12 +46,13 @@ Freeze metrics and thresholds before evaluation and keep them fixed.
 | --- | --- | --- | --- |
 | 🟢 [Done] | Discover 4- and 6-step plans from training fragments, with generation capped and adoption checked independently. Six of 12 worlds adopt a candidate, all at one observation per edge. | 訓練断片から4手・6手の計画を上限付きで生成し、独立検証で採用します。12 world中6件で採用し、すべて辺ごとの提示が1回の条件でした。 | 从训练片段生成有上限的4步及6步计划并独立验证。12个世界中有6个采纳候选，均为每边展示一次。 |
 | 🟢 [Done] | Compare discovery on, discovery off, execution off and the factorized table with the same planner. Valid solutions are 96/96, 48/96, 48/96 and 96/96, respectively. All modes have zero false accepts. | 同じ探索器で発見あり・なし・実行のみオフ・因子化表を比較しました。正例は順に96/96、48/96、48/96、96/96件で、全方式の誤受理はゼロでした。 | 用同一规划器比较开启发现、关闭发现、仅关闭执行及因子化表。正例分别为96/96、48/96、48/96和96/96，均无误接受。 |
-| 🟠 [Next] | Test new worlds with competing signatures, sparse evidence and held-out dependencies. Cost proposal generation, validation and cold rebuilds as branching grows. Compare against the same factorized table and rerun the fixed quality gate. | 遷移の署名が競合し、観測が少なく、未知の依存関係を含むworldを事前に固定します。分岐に伴う候補生成・検証・冷復元の費用を測り、同じ因子化表と固定条件で比較します。 | 预先固定转换签名竞争、证据稀缺且含未见依赖的世界。测量分支增加时的候选生成、验证和冷重建成本，沿用因子化表及固定质量门槛。 |
+| 🟢 [Done] | Fix 12 sparse worlds with two or six competing signatures. Candidates and the table solve 96/96 each, versus 0/96 without candidates. The view for adoption trials cuts validation CPU 36%. | 2・6種の署名が競合する疎な12 worldを固定しました。候補あり・因子化表が各96/96件、候補なしは0/96件でした。採用試行を評価用ビューにし、検証CPUを36%減らしました。 | 固定12个含两种或六种竞争签名的稀疏世界。候选和表各解出96/96，关闭候选为0/96。采纳视图使验证CPU减少36%。 |
+| 🟠 [Next] | Freeze workloads with varied queries per adoption and saves or cold starts. Compare total costs through restore, including table construction. Profile the remaining validation and plan rebuild work in each workload. | 採用後の検索回数と保存・冷起動の頻度を変えた条件を固定し、表の構築も含めた総費用を比較します。条件ごとに残る採用検証と候補の再構築費用を切り分けます。 | 固定不同采纳后查询数及保存、冷启动频率的负载，比较含建表和恢复的总成本，并分解剩余的采纳验证与计划重建开销。 |
 | 🔴 [Later] | Revisit adaptive prechecks and cache policies if they dominate end-to-end cost. Repeat 100k under varying load before scaling further. Defer G4 until the G3.4 criteria hold. | 総費用を支配する場合に適応事前検査とキャッシュを再検討します。規模拡大前に負荷を変えて10万件を再測定し、G4はG3.4の条件を満たしてから進めます。 | 若自适应预检和缓存主导总成本再重新评估。扩展规模前在不同负载下复测十万条，通过G3.4后再进入G4。 |
 
-Keep discovery opt-in. It reduced transition checks versus the table by 9.5% on these worlds, with higher search CPU and snapshot size. / 発見は明示設定で有効化します。この条件では表に比べ遷移検査数は9.5%減り、検索CPUと保存量は増えました。 / 候选发现需显式启用。在这些条件下，相比表的转换检查减少9.5%，搜索CPU和快照大小增加。
+Keep discovery opt-in. With sparse competing signatures it halves search CPU versus the factorized table, while taking 41% more storage and costing more to restore. / 候補発見は明示設定で有効化します。競合署名の観測が疎な条件では、因子化表より検索CPUが約半分になり、保存量は41%増え、冷復元費用も増えました。 / 候选发现需显式启用。在稀疏竞争签名条件下，搜索CPU约为因子化表的一半，存储增加41%，冷恢复成本也较高。
 
-[Evaluation and reproduction / 評価と再現手順 / 评估及复现步骤](G3.4-Discovered-Plans-2026-12-12.md)
+[Evaluation and reproduction / 評価と再現手順 / 评估及复现步骤](G3.4-Discovered-Plans-2026-12-12.md) · [Competing signatures / 競合署名 / 竞争签名](G3.4-Competing-Signatures-2026-12-12.md)
 
 **Decision / 判定 / 判定**
 

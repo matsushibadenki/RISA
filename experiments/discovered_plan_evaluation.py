@@ -15,7 +15,7 @@ from experiments.temporal_candidate_evaluation import _paired_bootstrap_interval
 from risa.core.models import Event, StateVariableSpec
 from risa.core.state import RisaState
 from risa.engine.candidate_discovery import (
-    OBSERVED_TRANSITION_CHAIN, evaluate_unnamed_candidate, rebuild_candidate_inference_index,
+    OBSERVED_TRANSITION_CHAIN, candidate_evaluation_view, evaluate_unnamed_candidate,
 )
 from risa.engine.composer import compose_to_effect
 from risa.engine.long_candidate_discovery import (
@@ -250,9 +250,7 @@ def evaluate_world(manifest, family, contract, seed, repeats):
     for proposal in selected:
         for index, name in enumerate(("development", "final")):
             cases = partitions[name]
-            probe = deepcopy(on)
-            probe.unnamed_concept_candidates[proposal.id].lifecycle_status = "adopted"
-            rebuild_candidate_inference_index(probe)
+            probe = candidate_evaluation_view(on, proposal.id)
             control = measure(on, contract, actions, cases, enabled=False)
             trial = measure(probe, contract, actions, cases, enabled=True)
             low, _ = _paired_bootstrap_interval(trial["correctness"], control["correctness"],

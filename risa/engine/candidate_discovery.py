@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from copy import copy
+from dataclasses import replace
 import hashlib
 import json
 from typing import Callable
@@ -484,6 +486,23 @@ def rebuild_candidate_inference_index(state: RisaState) -> None:
             continue
         key = f"action:{action}:target_role:{role}"
         _add_candidate_index(state, key, candidate.id)
+
+
+def candidate_evaluation_view(state: RisaState, candidate_id: str) -> RisaState:
+    """Temporarily enable a candidate in a view for read-only composition.
+
+    The view shares training evidence and derived rules. Only the candidate
+    registry, the trial candidate and its inference index are replaced. Use
+    the source state for recording evaluations or any other mutations.
+    """
+    candidate = replace(state.unnamed_concept_candidates[candidate_id], lifecycle_status="adopted")
+    view = copy(state)
+    view.unnamed_concept_candidates = {
+        **state.unnamed_concept_candidates, candidate_id: candidate,
+    }
+    view.candidate_inference_index = {}
+    rebuild_candidate_inference_index(view)
+    return view
 
 
 def matching_adopted_candidates(
