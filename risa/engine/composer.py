@@ -11,6 +11,7 @@ from risa.core.models import (
 )
 from risa.core.state import RisaState
 from risa.engine.candidate_discovery import (
+    OBSERVED_TRANSITION_CHAIN,
     has_adopted_plan_candidate_for_goal,
     matching_adopted_candidates,
     matching_adopted_plan_candidates,
@@ -184,6 +185,7 @@ def compose_to_effect(
             target_roles or [],
             actor_roles or [],
             entity_role_bindings or {},
+            context,
         )
         _count_search(search_diagnostics, "plan_candidates", len(role_matching_plans))
         query_entity_bindings = {
@@ -194,17 +196,25 @@ def compose_to_effect(
             query_entity_bindings.setdefault("actor", normalize_label(actor))
         if target is not None:
             query_entity_bindings.setdefault("target", normalize_label(target))
+        chain_bindings_match = (
+            actor is not None and target is not None
+            and query_entity_bindings["actor"] == normalize_label(actor)
+            and query_entity_bindings["target"] == normalize_label(target)
+        )
         constraint_matching_plans = [
             candidate
             for candidate in role_matching_plans
-            if _candidate_identity_constraints_match(
+            if (candidate.derivation_type != OBSERVED_TRANSITION_CHAIN or chain_bindings_match)
+            and _candidate_identity_constraints_match(
                 candidate, query_entity_bindings
             )
             and _candidate_relation_constraints_match(
                 candidate, entity_relations or []
             )
         ]
-        if role_matching_plans and not constraint_matching_plans:
+        if (not constraint_matching_plans and any(
+            candidate.derivation_type != OBSERVED_TRANSITION_CHAIN for candidate in role_matching_plans
+        )):
             return CompositionResult(
                 target_effect=effect,
                 explanation=(

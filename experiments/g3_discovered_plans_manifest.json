@@ -1,0 +1,39 @@
+{
+  "families": {
+    "exclusive_permit": {
+      "goal": "complete", "start_states": ["ready"], "max_energy": 10,
+      "valid_energy": 4, "low_energy": 3,
+      "fragments": [[0, 1], [1, 2], [2, 3], [0, 2]],
+      "steps": [
+        {"requires": ["ready"], "effects": ["open"], "updates": {"permit": "open"}, "energy_min": 1, "delta": -1},
+        {"requires": ["open"], "effects": ["inspected"], "energy_min": 1, "delta": -1},
+        {"requires": ["open"], "effects": ["closed"], "updates": {"permit": "closed"}, "energy_min": 1, "delta": -1},
+        {"requires": ["inspected", "closed"], "effects": ["complete"], "energy_min": 1, "delta": -1}
+      ]
+    },
+    "consumable_key": {
+      "goal": "delivered", "start_states": ["ready"], "max_energy": 8,
+      "valid_energy": 2, "low_energy": 1,
+      "fragments": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 3], [2, 4]],
+      "steps": [
+        {"requires": ["ready"], "effects": ["key"], "energy_min": 1, "delta": -1},
+        {"requires": ["key"], "effects": ["unlocked"], "energy_min": 0, "delta": 0},
+        {"requires": ["unlocked"], "effects": ["charged"], "energy_min": 0, "delta": 3},
+        {"requires": ["key", "unlocked"], "consumes": ["key"], "effects": ["sealed"], "energy_min": 1, "delta": -1},
+        {"requires": ["sealed", "charged"], "effects": ["released"], "energy_min": 2, "delta": -2},
+        {"requires": ["released"], "effects": ["delivered"], "energy_min": 1, "delta": -1}
+      ]
+    }
+  },
+  "seeds": [31607, 31973, 32117],
+  "training_repeats": [1, 4],
+  "partition_repeats": 8,
+  "controls": ["valid", "energy", "state", "role", "identity", "budget"],
+  "minimum_gain": 0.05,
+  "bootstrap_samples": 1000,
+  "candidates_per_world": 1,
+  "max_expanded_prefixes": 2048,
+  "max_proposals": 24,
+  "min_steps": 3,
+  "max_steps": 8
+}

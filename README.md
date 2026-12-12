@@ -52,13 +52,13 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 ### Project assessment / 現状の総評 / 项目总评
 
-**English.** RISA can preserve evidence through corrections and restoration. In 12 synthetic long-plan conditions, ordinary training solved 64/96 valid queries. Providing the correct action order as a candidate raised this to 96/96 after validation. The factorized table also solved 96/96 with less storage. The next test asks whether RISA can discover useful orders from training episodes alone.
+**English.** RISA preserves evidence through corrections and restoration. In the latest G3.4 evaluation, it learned 4- and 6-step plans from two-Event training fragments. After independent adoption checks, valid unseen solutions rose from 48/96 to 96/96, with zero false accepts. The dependency-preserving table also solved 96/96 and used less storage and CPU.
 
-**日本語。** RISAは訂正・復元をまたいで根拠を追跡できます。長い計画を問う合成12条件では、通常学習で正例64/96件を解決しました。正しい行動順を候補として与え、採用検証を経ると96/96件に達しました。因子化表もより少ない保存量で96/96件を解決しています。次は訓練エピソードだけから有用な順序を発見できるかを検証します。
+**日本語。** RISAは訂正・復元をまたいで根拠を追跡できます。最新のG3.4評価では、2 Eventずつの訓練断片から4手・6手の計画を発見しました。独立した採用検証後、未知の正例は48/96件から96/96件に増え、誤受理はゼロでした。依存条件を保つ因子化表も96/96件を解決し、保存量とCPU費用は表の方が小さくなりました。
 
-**简体中文。** RISA可以在更正和恢复后追溯证据。在12组长计划合成条件中，常规学习解决了64/96个正例。将正确动作顺序作为候选提供并验证后，解决了96/96个正例。因子化表也以更少的存储解决了96/96个正例。下一步验证能否仅从训练片段发现有用的顺序。
+**简体中文。** RISA能在更正和恢复后追溯证据。最新G3.4评估从双Event训练片段中发现了4步和6步计划。独立采纳验证后，未见正例从48/96增至96/96，误接受为零。保留依赖的因子化表也解出96/96，占用更少存储和CPU。
 
-[Discovery audit and reproduction / 候補発見の検証と再現手順 / 候选发现评估与复现步骤](docs/G3.4-Native-Discovery-2026-12-12.md)
+[Discovery evaluation and reproduction / 候補発見の評価と再現手順 / 候选发现评估与复现步骤](docs/G3.4-Discovered-Plans-2026-12-12.md)
 
 <details>
 <summary>G3.4 experiments / G3.4の実験 / G3.4 实验</summary>
@@ -99,8 +99,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 | 🟢 [Done] | **Early transfer diagnosis.** Minimum support limited the learned Primitives at 24 Events, and the adoption score limited them at 48. Joint grounding continued to reject role and identity counterexamples in the measured worlds. | **初期転移の切り分け。** 24 Eventでは支持件数、48 Eventでは採用スコアが通常Primitiveの利用を制約しました。検証したworldでは、役割・identityの反例をjoint接地で棄却できました。 | **早期迁移归因。** 24个Event时受最小支持量限制，48个Event时受采纳分数限制。测试world中，联合接地仍能拒绝角色和身份反例。 |
 | 🟢 [Done] | **Transition verifier.** At 48 training Events, verified signals improved valid unseen solutions from 0/32 to 32/32 with zero false accepts. Contradictory observations produced zero new adoptions. All 2,880 results matched after cold reload. | **遷移検証器。** 48学習Eventの隔離実験で、検証信号により未知の正例が0/32から32/32に改善し、誤受理は0件でした。矛盾する観測では新規採用0件。冷復元後も2,880件の完全結果が一致しました。 | **转换验证器。** 48个训练Event的隔离实验中，验证信号使未见正例从0/32增至32/32，误接受为零。冲突观测未触发新采纳。冷恢复后2,880条完整结果一致。 |
 | 🟢 [Done] | **Versioned adoption evidence.** The adoption threshold remains 0.55. Corrected worlds matched a full recheck, including plan evidence and canonical snapshots after restore. The four observed corrections each invalidated one of 16 panels. | **採用根拠の版管理。** 採用閾値は0.55のままです。4件の訂正は各16パネル中1件を失効させ、根拠込みの計画結果と復元後の保存内容は全件再検証と一致しました。 | **采纳证据的版本管理。** 采纳阈值维持0.55。4次更正各使16组验证中的1组失效，带证据的规划结果与恢复后快照均与全量复验一致。 |
-| 🟢 [Done] | **Discovery audit.** Native temporal proposals spanned at most two steps. Across two hash seeds, 1,920 complete results, work counts and 48 snapshots agreed after fixing traversal and edge order. | **候補発見の検証。** 通常学習の時系列候補は最長2手でした。探索と辺の登録順を修正し、2通りのハッシュ設定で完全結果1,920件・探索量・保存48件が一致しました。 | **候选发现评估。** 常规学习的时序候选最长两步。修复搜索和边的登记顺序后，两种哈希种子下1,920份完整结果、搜索工作量和48份快照一致。 |
-| 🟠 [Next] | **Learn longer plans.** Test new transition rules under the same planner and label budget. Compare unseen success, false accepts, added storage and search work against the factorized table. | **長い計画の学習。** 遷移規則を変え、探索器とラベル予算を揃えます。未知組合せの成功率・誤受理・追加保存量・探索量を因子化表と比較します。 | **学习长计划。** 改变转换规则，统一规划器和标签预算，与因子化表比较未见组合成功率、误接受、新增存储和搜索工作量。 |
+| 🟢 [Done] | **Long-plan discovery.** Opt in with `RisaState(enable_long_candidate_discovery=True)`. In two fixed rule families, 2,304 complete results and 48 snapshots matched after restore and across two hash seeds. | **長い計画の発見。** `RisaState(enable_long_candidate_discovery=True)` で有効化します。固定した2種の規則で、復元後と2つのハッシュ設定間で完全結果2,304件と保存48件が一致しました。 | **长计划发现。** 用 `RisaState(enable_long_candidate_discovery=True)` 启用。固定的两种规则中，恢复后及两种哈希种子间2,304份完整结果和48份快照一致。 |
+| 🟠 [Next] | **Measure discovery at wider scope.** Fix worlds with more competing transition signatures and unseen dependencies. Measure whether the quality gain persists as proposal, validation and restore costs grow. | **発見の検証範囲を拡大。** 競合する遷移の署名と未知の依存関係を増やしたworldを固定し、候補生成・採用・復元の費用が増える条件で転移効果を測ります。 | **扩大评估范围。** 预先固定更多转换签名竞争及未见依赖的世界，测量候选生成、采纳和恢复成本增长时的迁移收益。 |
 | 🔴 [Later] | Revisit adaptive prechecks after profiling the learned plans. Check repeated 100k runs before attempting 1M. | 学習した計画で費用を測ってから適応事前検査を再検討します。100万件への拡張前に10万件での安定性を確認します。 | 测量学得计划的开销后再评估自适应预检。扩至百万条前先验证十万条的稳定性。 |
 
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
@@ -202,7 +202,8 @@ State files use compact JSON by default. The schema and values are unchanged; Py
 - 🟢 [Done] G3.3 single run completed 1k/10k/100k under the unchanged 45-second cap, in 0.274/2.781/40.314 seconds. All scales had 12/12 correct predictions and exact compaction/reload results; 18 persisted checkpoints match frozen Git functions. [Report](docs/G3.3-Incremental-Scale-Evaluation-2026-10-07.md). [Later runs exceeded the cap.](docs/Scale-Stability-2026-10-09.md)
 - 🔴 [Later] 1M capacity: review the 2.045GiB peak RSS at 100k and persistence costs first.
 - 🟢 [Done] G3.4 [Independent growth curves / 独立worldの成長曲線 / 独立世界增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md) · [Balanced transfer / 均等提示の転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
-- 🟠 [Next] G3.4 [Discover longer plans from training episodes / 訓練エピソードから長い計画を発見 / 从训练片段发现长计划](docs/ROADMAP.md)
+- 🟢 [Done] G3.4 [Discover longer plans from training episodes / 訓練エピソードから長い計画を発見 / 从训练片段发现长计划](docs/G3.4-Discovered-Plans-2026-12-12.md)
+- 🟠 [Next] G3.4 [Measure transfer with more competing transitions and dependencies / 遷移候補の競合と依存関係を増やして転移を測定 / 测量更多竞争转换和依赖下的迁移](docs/ROADMAP.md)
 - 🔴 [Later] G4: test second-generation concepts, self-formed hierarchy and transfer to a new small world using lineage-disjoint held-out evidence.
 
 The long-term test is whether more experience produces more reusable structure, lower marginal storage and search cost, and higher success on unseen problems **at the same time**. If structure counts and costs grow roughly with the event log while only accuracy improves, the condensation hypothesis needs revision. The [roadmap](docs/ROADMAP.md) defines the evidence gates and later research options.

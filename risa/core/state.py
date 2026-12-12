@@ -59,8 +59,11 @@ class RisaState:
     unnamed_concept_candidates: dict[str, UnnamedConceptCandidate] = field(default_factory=dict)
 
     primitive_validation_observations: dict[str, dict] = field(default_factory=dict)
+    enable_long_candidate_discovery: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.enable_long_candidate_discovery) is not bool:
+            raise ValueError("enable_long_candidate_discovery must be boolean")
         if type(self.context_conditioned_role_refinement) is not bool:
             raise ValueError("context_conditioned_role_refinement must be boolean")
         if type(self.target_role_readout_hops) is not int or self.target_role_readout_hops not in {1, 2}:
@@ -70,6 +73,8 @@ class RisaState:
         return {
             "schema_version": CURRENT_SCHEMA_VERSION,
             "target_role_readout_hops": self.target_role_readout_hops,
+            **({"enable_long_candidate_discovery": True}
+               if self.enable_long_candidate_discovery else {}),
             **({"context_conditioned_role_refinement": True}
                if self.context_conditioned_role_refinement else {}),
             "graph": self.graph.to_compact_dict(),
@@ -137,7 +142,8 @@ class RisaState:
             )
         state = cls(schema_version=CURRENT_SCHEMA_VERSION,
                     target_role_readout_hops=data.get("target_role_readout_hops", 1),
-                    context_conditioned_role_refinement=data.get("context_conditioned_role_refinement", False))
+                    context_conditioned_role_refinement=data.get("context_conditioned_role_refinement", False),
+                    enable_long_candidate_discovery=data.get("enable_long_candidate_discovery", False))
         state.graph = GraphStore.from_dict(data.get("graph", {}))
         for key, pattern_data in data.get("patterns", {}).items():
             state.patterns[key] = Pattern(

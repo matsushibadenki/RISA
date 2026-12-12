@@ -18,6 +18,8 @@ from risa.engine.role_induction import (
     MAX_ROLE_REFINEMENTS_PER_BASE,
 )
 
+OBSERVED_TRANSITION_CHAIN = "observed_transition_chain"
+
 
 def discover_unnamed_candidates(
     state: RisaState, *, enable_specialization: bool = True, enable_merge: bool = True,
@@ -129,6 +131,10 @@ def discover_unnamed_candidates(
 
     candidates.update(_discover_temporal_sequence_candidates(state, previous_candidates))
     candidates.update(_discover_relational_sequence_candidates(state, previous_candidates))
+    if state.enable_long_candidate_discovery:
+        from risa.engine.long_candidate_discovery import discover_long_candidates
+
+        candidates.update(discover_long_candidates(state, previous_candidates))
     state.unnamed_concept_candidates = candidates
     from risa.engine.candidate_lifecycle import propose_context_derivations
 
@@ -532,6 +538,7 @@ def matching_adopted_plan_candidates(
     target_roles: list[str] | set[str] | tuple[str, ...],
     actor_roles: list[str] | set[str] | tuple[str, ...] = (),
     entity_role_bindings: dict[str, list[str]] | None = None,
+    context_tags: set[str] | None = None,
 ) -> list[UnnamedConceptCandidate]:
     """Return adopted temporal schemas matching a role-bound plan query."""
     normalized_action = normalize_label(start_action)
@@ -554,6 +561,8 @@ def matching_adopted_plan_candidates(
         if candidate_id in state.unnamed_concept_candidates
         and state.unnamed_concept_candidates[candidate_id].lifecycle_status == "adopted"
         and not state.unnamed_concept_candidates[candidate_id].dormant
+        and (not context_tags or state.unnamed_concept_candidates[candidate_id].derivation_type
+             != OBSERVED_TRANSITION_CHAIN)
         and state.unnamed_concept_candidates[candidate_id].structural_schema.get("kind")
         in {"temporal_sequence", "relational_sequence"}
         and _candidate_roles_match(
@@ -567,7 +576,7 @@ def has_adopted_plan_candidate_for_goal(
     start_action: str,
     target_effect: str,
 ) -> bool:
-    """Report whether an adopted typed plan covers a start/goal pair at any role."""
+    """Report whether a typed plan can require abstention on a binding mismatch."""
     key = (
         f"plan_start:{normalize_label(start_action)}:"
         f"goal:{normalize_label(target_effect)}"
@@ -575,6 +584,7 @@ def has_adopted_plan_candidate_for_goal(
     return any(
         candidate_id in state.unnamed_concept_candidates
         and state.unnamed_concept_candidates[candidate_id].lifecycle_status == "adopted"
+        and state.unnamed_concept_candidates[candidate_id].derivation_type != OBSERVED_TRANSITION_CHAIN
         and not state.unnamed_concept_candidates[candidate_id].dormant
         for candidate_id in state.candidate_inference_index.get(key, [])
     )
