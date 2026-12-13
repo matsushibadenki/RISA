@@ -26,6 +26,9 @@ def test_query_rehearsal_is_read_only_and_ranks_only_new_coverage():
     before = state.to_dict()
     selected = select_rehearsed_candidates(state, history, slots=2)
     assert {c.id for c in selected} == {c.id for c in ranked[2:4]}
+    reserved = select_rehearsed_candidates(state, history, slots=2, exploration_slots=1)
+    assert [c.id for c in reserved] == [selected[0].id, ranked[0].id]
+    assert select_rehearsed_candidates(state, history, slots=2, exploration_slots=2) == ranked[:2]
     assert state.to_dict() == before
     assert state.unnamed_concept_candidates == baseline
     assert not state.candidate_inference_index

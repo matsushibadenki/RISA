@@ -299,17 +299,22 @@ def _compose(state: RisaState, case: dict[str, object], enabled: bool) -> bool:
 def _paired_bootstrap_interval(
     candidate: list[int], baseline: list[int], samples: int, seed: int
 ) -> tuple[float, float]:
+    if len(candidate) != len(baseline) or not candidate or samples < 1:
+        raise ValueError("paired bootstrap requires equal nonempty panels and positive samples")
+    deltas = tuple(new - old for new, old in zip(candidate, baseline))
+    if all(value == deltas[0] for value in deltas):
+        value = round(float(deltas[0]), 6)
+        return value, value
+
     rng = random.Random(seed)
-    differences = []
-    for _ in range(samples):
-        indexes = [rng.randrange(len(candidate)) for _ in candidate]
-        differences.append(
-            sum(candidate[index] - baseline[index] for index in indexes) / len(indexes)
-        )
-    differences.sort()
+    # Random.choice draws the same indices as randrange. Sample paired
+    # deltas directly and normalize only the two selected order statistics.
+    draw = rng.choice
+    draws = range(len(deltas))
+    differences = sorted(sum(draw(deltas) for _ in draws) for _ in range(samples))
     return (
-        round(differences[int(0.025 * (samples - 1))], 6),
-        round(differences[int(0.975 * (samples - 1))], 6),
+        round(differences[int(0.025 * (samples - 1))] / len(deltas), 6),
+        round(differences[int(0.975 * (samples - 1))] / len(deltas), 6),
     )
 
 

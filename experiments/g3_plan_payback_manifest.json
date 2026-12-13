@@ -1,0 +1,13 @@
+{
+  "base_manifest": "g3_competing_signatures_manifest.json",
+  "base_sha256": "c23cf4d56467a5e06b21c784a3c089c12de7a7aedb43704375850f33114ce47e",
+  "seeds": [71129, 71453, 71741],
+  "width": 4,
+  "external_signatures": 2,
+  "required_from_step": 2,
+  "queries_per_signature_and_control": 1,
+  "positive_validation_repeats": 4,
+  "query_round_checkpoints": [1, 16, 64, 256],
+  "checkpoint_intervals": [null, 16],
+  "hash_seeds": [0, 42]
+}

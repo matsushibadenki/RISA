@@ -164,19 +164,22 @@ def discover_long_candidates(
 
 
 def select_rehearsed_candidates(
-    state: RisaState, queries: list[dict], *, slots: int,
+    state: RisaState, queries: list[dict], *, slots: int, exploration_slots: int = 0,
 ) -> list[UnnamedConceptCandidate]:
     """Prioritize proposed chains for independent validation on a read-only snapshot.
 
     Pass a bounded history of unlabeled compose_to_effect keyword arguments.
     Count only previously unanswered requests solved by the trial chain itself.
     A rehearsal supplies no adoption evidence. Ties retain discovery order.
+    Fill any reserved exploration slots from the remaining discovery order.
     """
     from risa.engine.candidate_discovery import candidate_evaluation_view
     from risa.engine.composer import compose_to_effect
 
     if slots < 0:
         raise ValueError("slots must be nonnegative")
+    if not 0 <= exploration_slots <= slots:
+        raise ValueError("exploration_slots must be between zero and slots")
     if not slots:
         return []
     proposals = [
@@ -184,7 +187,8 @@ def select_rehearsed_candidates(
         if candidate.derivation_type == OBSERVED_TRANSITION_CHAIN
         and candidate.lifecycle_status == "proposed" and not candidate.dormant
     ]
-    if len(proposals) <= slots or not queries:
+    replay_slots = slots - exploration_slots
+    if len(proposals) <= slots or not queries or not replay_slots:
         return proposals[:slots]
 
     pending = defaultdict(list)
@@ -209,11 +213,11 @@ def select_rehearsed_candidates(
                     hits.add(index)
 
     selected = []
-    while len(selected) < slots:
+    while len(selected) < replay_slots:
         best = max(proposals, key=lambda candidate: len(coverage[candidate.id]))
         selected.append(best)
         proposals.remove(best)
         covered = coverage.pop(best.id)
         for hits in coverage.values():
             hits.difference_update(covered)
-    return selected
+    return selected + proposals[:exploration_slots]
