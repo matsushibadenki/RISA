@@ -92,7 +92,7 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
-*Reviewed 2026-12-12 / 2026年12月12日確認 / 2026年12月12日核对*
+*Reviewed 2026-12-14 / 2026年12月14日確認 / 2026年12月14日核对*
 
 | Status | English | 日本語 | 简体中文 |
 | --- | --- | --- | --- |
@@ -101,6 +101,7 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 | 🟢 [Done] | **Versioned adoption evidence.** The adoption threshold remains 0.55. Corrected worlds matched a full recheck, including plan evidence and canonical snapshots after restore. The four observed corrections each invalidated one of 16 panels. | **採用根拠の版管理。** 採用閾値は0.55のままです。4件の訂正は各16パネル中1件を失効させ、根拠込みの計画結果と復元後の保存内容は全件再検証と一致しました。 | **采纳证据的版本管理。** 采纳阈值维持0.55。4次更正各使16组验证中的1组失效，带证据的规划结果与恢复后快照均与全量复验一致。 |
 | 🟢 [Done] | **Long-plan discovery.** Opt in with `RisaState(enable_long_candidate_discovery=True)`. In two fixed rule families, 2,304 complete results and 48 snapshots matched after restore and across two hash seeds. | **長い計画の発見。** `RisaState(enable_long_candidate_discovery=True)` で有効化します。固定した2種の規則で、復元後と2つのハッシュ設定間で完全結果2,304件と保存48件が一致しました。 | **长计划发现。** 用 `RisaState(enable_long_candidate_discovery=True)` 启用。固定的两种规则中，恢复后及两种哈希种子间2,304份完整结果和48份快照一致。 |
 | 🟢 [Done] | **Competing signatures.** Reuse training state in adoption trials. Validation CPU fell 36%, with 2,688 complete outputs and 48 snapshots matching. | **競合署名。** 採用試行で訓練状態を共有しました。検証CPUが36%減り、完全結果2,688件と保存48件が一致しました。 | **竞争签名。** 采纳试验复用训练状态，验证CPU减少36%，2,688份完整结果及48份快照一致。 |
+| 🟢 [Done] | **[Offline rehearsal](docs/G3.4-Offline-Rehearsal-2026-12-14.md).** With stable demand, two validation slots matched all four at 48/48, saving 18–29% CPU. A full shift gave 0/48. | **[オフライン再生](docs/G3.4-Offline-Rehearsal-2026-12-14.md)。** 需要が安定した場合は検証2枠で全4枠と同じ48/48件を解決し、CPUが18〜29%減りました。需要が総入れ替えになると0/48件でした。 | **[离线重放](docs/G3.4-Offline-Rehearsal-2026-12-14.md)。** 需求稳定时，两个名额与四个名额同为48/48，CPU减少18–29%。需求完全切换时为0/48。 |
 | 🟠 [Next] | **Measure cost recovery.** Vary query and save frequency after adoption. Measure where lower search cost offsets validation and cold restoration. | **費用回収を測定。** 採用後の検索回数と保存頻度を変え、検索の削減で検証・冷復元の費用を回収できる条件を測ります。 | **测量成本回收。** 改变采纳后的查询次数与保存频率，测量搜索节省抵消验证与冷恢复成本的条件。 |
 | 🔴 [Later] | Revisit adaptive prechecks after profiling the learned plans. Check repeated 100k runs before attempting 1M. | 学習した計画で費用を測ってから適応事前検査を再検討します。100万件への拡張前に10万件での安定性を確認します。 | 测量学得计划的开销后再评估自适应预检。扩至百万条前先验证十万条的稳定性。 |
 

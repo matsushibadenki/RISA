@@ -205,6 +205,7 @@ def run_experiment(manifest):
                 restored = RisaState.from_dict(json.loads(json.dumps(snapshot)))
                 table, learned = ContractModel(events), ContractModel(events, state)
                 metrics, work, outputs = {}, {}, []
+                missing_role_reads = 0
                 reload_mismatches = 0
                 for case in cases:
                     answers = {}
@@ -219,6 +220,8 @@ def run_experiment(manifest):
                         if prediction != compose_to_effect(state, case['start_action'], case['goal'], **kwargs):
                             raise AssertionError('instrumentation changed complete result')
                         answers[name] = bool(prediction.primitive_ids)
+                        if enabled and case['category'] == 'missing_actor_role':
+                            missing_role_reads += diagnostic['grounding_event_reads']
                         for key, value in diagnostic.items():
                             work.setdefault(name, {}).setdefault(key, 0)
                             work[name][key] += value
@@ -243,7 +246,8 @@ def run_experiment(manifest):
                 if snapshot != state.to_dict() or snapshot != restored.to_dict():
                     raise AssertionError('evaluation mutated learned state')
                 rows.append(dict(seed=seed, world=world, events=len(events), split_audit=audit,
-                    metrics=metrics, search_work=work, outputs=outputs, reload_mismatches=reload_mismatches,
+                    metrics=metrics, search_work=work, missing_role_reads=missing_role_reads,
+                    outputs=outputs, reload_mismatches=reload_mismatches,
                     risa_stored_bytes=len(json.dumps(snapshot, sort_keys=True).encode()),
                     table_stored_bytes=table.payload_bytes(events), table_contracts=len(table.contracts),
                     active_primitives=sum(p.adopted for p in state.structural_primitives.values()),

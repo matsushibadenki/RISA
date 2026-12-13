@@ -82,11 +82,10 @@ def test_full_runner_reports_negative_controls_reload_and_no_candidate_gain():
             assert score['positive_correct'] == (8 if row['world'] == 'independent' else 4)
     for world in manifest['worlds']:
         small, large = [r for r in result['rows'] if r['world'] == world]
-        # Negative probes still require evidence traversal as supports grow.
-        # Positive actor binding can stop at the first joint witness.
-        assert 0 < small['search_work']['risa_candidate_on']['grounding_event_reads'] < (
-            large['search_work']['risa_candidate_on']['grounding_event_reads']
-        )
+        # The missing-role cases exhaust the evidence. Positive probes stop
+        # at the first witness, whose position depends on the hash seed.
+        assert small['missing_role_reads'] > 0
+        assert large['missing_role_reads'] == 2 * small['missing_role_reads']
 
 
 def test_runner_rejects_incomplete_source_family_blocks():

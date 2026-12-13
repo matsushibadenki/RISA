@@ -161,3 +161,59 @@ def discover_long_candidates(
         if len(candidates) == MAX_PROPOSALS:
             break
     return candidates
+
+
+def select_rehearsed_candidates(
+    state: RisaState, queries: list[dict], *, slots: int,
+) -> list[UnnamedConceptCandidate]:
+    """Prioritize proposed chains for independent validation on a read-only snapshot.
+
+    Pass a bounded history of unlabeled compose_to_effect keyword arguments.
+    Count only previously unanswered requests solved by the trial chain itself.
+    A rehearsal supplies no adoption evidence. Ties retain discovery order.
+    """
+    from risa.engine.candidate_discovery import candidate_evaluation_view
+    from risa.engine.composer import compose_to_effect
+
+    if slots < 0:
+        raise ValueError("slots must be nonnegative")
+    if not slots:
+        return []
+    proposals = [
+        candidate for candidate in state.unnamed_concept_candidates.values()
+        if candidate.derivation_type == OBSERVED_TRANSITION_CHAIN
+        and candidate.lifecycle_status == "proposed" and not candidate.dormant
+    ]
+    if len(proposals) <= slots or not queries:
+        return proposals[:slots]
+
+    pending = defaultdict(list)
+    for index, query in enumerate(queries):
+        if not compose_to_effect(state, **query).primitive_ids:
+            key = normalize_label(query["start_action"]), normalize_label(query["target_effect"])
+            pending[key].append((index, query))
+
+    coverage = {}
+    for candidate in proposals:
+        schema = candidate.structural_schema
+        start = schema["steps"][0]["action"]
+        hits = set()
+        coverage[candidate.id] = hits
+        trial = None
+        for goal in schema["goal_effects"]:
+            for index, query in pending.get((start, goal), ()):
+                if trial is None:
+                    trial = candidate_evaluation_view(state, candidate.id)
+                result = compose_to_effect(trial, **query)
+                if result.primitive_ids and result.primitive_ids[0] == f"derived:{candidate.id}:step:1":
+                    hits.add(index)
+
+    selected = []
+    while len(selected) < slots:
+        best = max(proposals, key=lambda candidate: len(coverage[candidate.id]))
+        selected.append(best)
+        proposals.remove(best)
+        covered = coverage.pop(best.id)
+        for hits in coverage.values():
+            hits.difference_update(covered)
+    return selected
