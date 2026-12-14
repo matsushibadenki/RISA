@@ -25,7 +25,7 @@ from risa.engine.role_induction import (
     effective_query_target_roles,
 )
 from risa.engine.state_variables import variable_in_bounds
-from risa.engine.transitions import apply_primitive_transition
+from risa.engine.transitions import apply_normalized_transition, apply_primitive_transition
 
 
 def forecast_next_effects(
@@ -392,12 +392,7 @@ def _compose_adopted_candidate_plan(
         } if state.exclusive_state_groups and any(
             isinstance(step, dict) and "state_group_updates" not in step for step in raw_steps
         ) else set()
-        role_items = sorted(candidate.typed_role_variables.items())
-        role_signature = "variables:" + ",".join(
-            f"{variable}={role}" for variable, role in role_items
-        ) + ":binding:same_by_variable"
-        binding_paths = [f"bind:{variable}=same_{variable}" for variable, _ in role_items]
-        evidence_ids = set(candidate.supporting_event_ids)
+        binding_paths = [f"bind:{variable}=same_{variable}" for variable in sorted(candidate.typed_role_variables)]
         applicable = True
         for index, raw_step in enumerate(raw_steps):
             if not isinstance(raw_step, dict):
@@ -411,13 +406,11 @@ def _compose_adopted_candidate_plan(
                     or (step_action in legacy_group_actions and "state_group_updates" not in raw_step)):
                 applicable = False
                 break
-            primitive_id = f"derived:{candidate.id}:step:{index + 1}"
-            primitive = StructuralPrimitive(
-                id=primitive_id,
-                relation_type="candidate_temporal_step",
-                role_signature=role_signature,
-                input_conditions={f"process:{step_action}"},
-                input_state_conditions=first_requirements if index == 0 else _step_state_requirements(raw_step),
+            _count_search(search_diagnostics, "candidate_step_attempts")
+            _count_search(search_diagnostics, "transition_checks")
+            application = apply_normalized_transition(
+                state, available_states, available_variables,
+                required_states=first_requirements if index == 0 else _step_state_requirements(raw_step),
                 consumed_states={
                     f"state:{normalize_label(str(value))}"
                     for value in raw_step.get("consumes", [])
@@ -427,30 +420,13 @@ def _compose_adopted_candidate_plan(
                     for group, value in raw_step.get("state_group_updates", {}).items()
                 },
                 numeric_preconditions=_step_numbers(raw_step, "numeric_preconditions"),
-                state_variable_deltas=_step_numbers(raw_step, "state_variable_deltas"),
-                output_states=effects,
-                evidence_event_ids=evidence_ids,
-                support=len(candidate.supporting_event_ids),
-                validation_score=min(
-                    1.0, 0.5 + candidate.heldout_composition_delta
-                ),
-                reuse_score=candidate.reconstruction_gain,
-                compression_proxy=float(candidate.description_length_delta),
-                adoption_score=min(
-                    1.0,
-                    0.5
-                    + candidate.heldout_composition_delta
-                    + (0.25 * candidate.reconstruction_gain),
-                ),
-                adopted=True,
-            )
-            _count_search(search_diagnostics, "candidate_step_attempts")
-            application = _counted_transition(
-                state, primitive, available_states, available_variables, search_diagnostics
+                variable_deltas=_step_numbers(raw_step, "state_variable_deltas"),
+                effects=effects,
             )
             if application is None:
                 applicable = False
                 break
+            primitive_id = f"derived:{candidate.id}:step:{index + 1}"
             primitive_ids.append(primitive_id)
             paths.append(
                 [

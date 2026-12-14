@@ -6,6 +6,7 @@ from experiments.temporal_candidate_evaluation import _paired_bootstrap_interval
 
 
 def test_paired_bootstrap_preserves_seeded_interval():
+    resamples = {}
     for after, before in [
         ([0] * 20, [0] * 20),
         ([1] * 20, [0] * 20),
@@ -20,6 +21,10 @@ def test_paired_bootstrap_preserves_seeded_interval():
             means.sort()
             expected = round(means[24], 6), round(means[974], 6)
             assert _paired_bootstrap_interval(after, before, 1000, seed) == expected
+            assert _paired_bootstrap_interval(after, before, 1000, seed, resamples=resamples) == expected
+            reversed_means = sorted(-value for value in means)
+            reversed_expected = round(reversed_means[24], 6), round(reversed_means[974], 6)
+            assert _paired_bootstrap_interval(before, after, 1000, seed, resamples=resamples) == reversed_expected
 
 
 def test_payback_counts_queries_and_cold_starts():

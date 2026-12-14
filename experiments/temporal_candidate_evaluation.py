@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from array import array
 import hashlib
 import json
 from pathlib import Path
@@ -297,7 +298,8 @@ def _compose(state: RisaState, case: dict[str, object], enabled: bool) -> bool:
 
 
 def _paired_bootstrap_interval(
-    candidate: list[int], baseline: list[int], samples: int, seed: int
+    candidate: list[int], baseline: list[int], samples: int, seed: int,
+    *, resamples: dict[tuple[int, int, int], list[array]] | None = None,
 ) -> tuple[float, float]:
     if len(candidate) != len(baseline) or not candidate or samples < 1:
         raise ValueError("paired bootstrap requires equal nonempty panels and positive samples")
@@ -306,12 +308,27 @@ def _paired_bootstrap_interval(
         value = round(float(deltas[0]), 6)
         return value, value
 
-    rng = random.Random(seed)
-    # Random.choice draws the same indices as randrange. Sample paired
-    # deltas directly and normalize only the two selected order statistics.
-    draw = rng.choice
-    draws = range(len(deltas))
-    differences = sorted(sum(draw(deltas) for _ in draws) for _ in range(samples))
+    if resamples is not None and len(deltas) * samples <= 1_000_000:
+        key = len(deltas), samples, seed
+        columns = resamples.get(key)
+        if columns is None:
+            # One column per query, one count per bootstrap sample. The random
+            # index stream is identical to the one used for an individual test.
+            columns = [array("I", [0]) * samples for _ in deltas]
+            choose = random.Random(seed).choice
+            for draw in range(samples):
+                for _ in deltas:
+                    choose(columns)[draw] += 1
+            resamples[key] = columns
+        totals = [0] * samples
+        for diff, counts in zip(deltas, columns):
+            if diff:
+                for draw, count in enumerate(counts):
+                    totals[draw] += diff * count
+        differences = sorted(totals)
+    else:
+        choose = random.Random(seed).choice
+        differences = sorted(sum(choose(deltas) for _ in deltas) for _ in range(samples))
     return (
         round(differences[int(0.025 * (samples - 1))] / len(deltas), 6),
         round(differences[int(0.975 * (samples - 1))] / len(deltas), 6),

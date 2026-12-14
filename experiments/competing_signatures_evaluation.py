@@ -139,7 +139,9 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
     policy = manifest["adoption"]
     validation = []
     trial_cpu = 0.0
-    for proposal in proposals[:policy["candidates_per_world"]]:
+    selected = proposals[:policy["candidates_per_world"]]
+    resamples = {} if len(selected) > 1 else None
+    for proposal in selected:
         for index, partition in enumerate(("development", "final")):
             panel = panels[partition]
             start = process_time()
@@ -150,6 +152,7 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
             gain = sum(new - old for new, old in zip(trial["correctness"], baseline["correctness"])) / len(panel)
             lower, _ = _paired_bootstrap_interval(
                 trial["correctness"], baseline["correctness"], policy["bootstrap_samples"], seed + index,
+                resamples=resamples,
             )
             added_errors = sum(new > old for new, old in zip(trial["false_flags"], baseline["false_flags"]))
             evaluate_unnamed_candidate(
