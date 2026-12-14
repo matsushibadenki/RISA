@@ -37,6 +37,7 @@ def _eligible(event: Event) -> bool:
 
 def discover_long_candidates(
     state: RisaState, previous: dict[str, UnnamedConceptCandidate],
+    *, diagnostics: dict[str, int] | None = None,
 ) -> dict[str, UnnamedConceptCandidate]:
     episodes = defaultdict(list)
     for event in state.events_by_id.values():
@@ -67,13 +68,25 @@ def discover_long_candidates(
     # Numeric constraints are preserved and checked by the existing executor.
     proposals = []
     expanded = 0
+    blocked = numeric_links = 0
 
-    def explore(scope, prefix, step, present, removed, support):
-        nonlocal expanded
+    def explore(scope, prefix, step, present, removed, support, resource_gains):
+        nonlocal expanded, blocked, numeric_links
         expanded += 1
         requirements, effects = set(step[1]), set(step[5])
-        if requirements & removed or (prefix and not requirements & present):
+        if requirements & removed:
             return
+        if prefix and not requirements & present:
+            # An observed edge may carry a dependency through a resource.
+            # This only proposes a chain. Execution still checks the exact
+            # inputs, transitions and bounds, and adoption requires validation.
+            if resource_gains is None or not any(
+                threshold > 0 and resource_gains.get(variable, 0.0) > 0
+                for variable, threshold in step[3]
+            ):
+                blocked += 1
+                return
+            numeric_links += 1
         actions = (*prefix, step)
         deleted = set(step[2])
         if len(step) == 7:
@@ -90,17 +103,28 @@ def discover_long_candidates(
         if len(actions) == MAX_STEPS:
             return
         outgoing = successors.get((scope, step), {})
+        if resource_gains is not None and outgoing and step[4]:
+            resource_gains = resource_gains.copy()
+            for variable, delta in step[4]:
+                resource_gains[variable] = resource_gains.get(variable, 0.0) + delta
         for following, evidence_ids in sorted(outgoing.items()):
             if expanded >= MAX_EXPANDED_PREFIXES:
                 return
             if following[0] in {item[0] for item in actions}:
                 continue
-            explore(scope, actions, following, present, removed, support | evidence_ids)
+            explore(scope, actions, following, present, removed, support | evidence_ids, resource_gains)
 
     for scope, start in sorted(successors):
         if expanded >= MAX_EXPANDED_PREFIXES:
             break
-        explore(scope, (), start, set(), set(), set())
+        gains = {} if state.enable_numeric_candidate_links else None
+        explore(scope, (), start, set(), set(), set(), gains)
+    if diagnostics is not None:
+        diagnostics.update(
+            observed_edges=sum(len(edges) for edges in successors.values()),
+            expanded_prefixes=expanded, blocked_without_dependency=blocked,
+            numeric_link_extensions=numeric_links,
+        )
 
     @cache
     def event_bytes(event_id):

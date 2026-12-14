@@ -1,0 +1,35 @@
+{
+  "base_manifest": "g3_competing_signatures_manifest.json",
+  "base_sha256": "c23cf4d56467a5e06b21c784a3c089c12de7a7aedb43704375850f33114ce47e",
+  "seeds": [81017, 81331, 81701],
+  "conditions": ["state_and_resource", "resource_only", "no_net_gain"],
+  "families": {
+    "permit": {
+      "goal": "released", "start_states": ["ready"], "max_energy": 9, "valid_energy": 5,
+      "steps": [
+        {"requires": ["ready"], "effects": ["charged"], "energy_min": 1, "delta": 3},
+        {"requires": [], "effects": ["open"], "updates": {"permit": "open"}, "energy_min": 3, "delta": -2},
+        {"requires": ["open"], "effects": ["inspected"], "energy_min": 1, "delta": -1},
+        {"requires": ["inspected", "open"], "effects": ["released", "closed"], "updates": {"permit": "closed"}, "energy_min": 1, "delta": -1}
+      ],
+      "resource_link_step": 1,
+      "preceding_effect": "charged"
+    },
+    "key": {
+      "goal": "delivered", "start_states": ["ready"], "max_energy": 10, "valid_energy": 5,
+      "steps": [
+        {"requires": ["ready"], "effects": ["spun"], "energy_min": 1, "delta": 3},
+        {"requires": ["spun"], "effects": ["charged"], "energy_min": 1, "delta": -1},
+        {"requires": [], "effects": ["key"], "energy_min": 3, "delta": -1},
+        {"requires": ["key"], "effects": ["opened"], "consumes": ["key"], "energy_min": 1, "delta": -1},
+        {"requires": ["opened"], "effects": ["delivered"], "energy_min": 1, "delta": -1}
+      ],
+      "resource_link_step": 2,
+      "preceding_effect": "charged"
+    }
+  },
+  "adoption": {"candidates_per_world": 1, "minimum_gain": 0.05, "bootstrap_samples": 1000},
+  "queries_per_signature_and_control": 8,
+  "observations_per_pair": 1,
+  "hash_seeds": [0, 42]
+}

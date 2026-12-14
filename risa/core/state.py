@@ -60,10 +60,13 @@ class RisaState:
 
     primitive_validation_observations: dict[str, dict] = field(default_factory=dict)
     enable_long_candidate_discovery: bool = False
+    enable_numeric_candidate_links: bool = False
 
     def __post_init__(self) -> None:
         if type(self.enable_long_candidate_discovery) is not bool:
             raise ValueError("enable_long_candidate_discovery must be boolean")
+        if type(self.enable_numeric_candidate_links) is not bool:
+            raise ValueError("enable_numeric_candidate_links must be boolean")
         if type(self.context_conditioned_role_refinement) is not bool:
             raise ValueError("context_conditioned_role_refinement must be boolean")
         if type(self.target_role_readout_hops) is not int or self.target_role_readout_hops not in {1, 2}:
@@ -75,6 +78,8 @@ class RisaState:
             "target_role_readout_hops": self.target_role_readout_hops,
             **({"enable_long_candidate_discovery": True}
                if self.enable_long_candidate_discovery else {}),
+            **({"enable_numeric_candidate_links": True}
+               if self.enable_numeric_candidate_links else {}),
             **({"context_conditioned_role_refinement": True}
                if self.context_conditioned_role_refinement else {}),
             "graph": self.graph.to_compact_dict(),
@@ -143,7 +148,8 @@ class RisaState:
         state = cls(schema_version=CURRENT_SCHEMA_VERSION,
                     target_role_readout_hops=data.get("target_role_readout_hops", 1),
                     context_conditioned_role_refinement=data.get("context_conditioned_role_refinement", False),
-                    enable_long_candidate_discovery=data.get("enable_long_candidate_discovery", False))
+                    enable_long_candidate_discovery=data.get("enable_long_candidate_discovery", False),
+                    enable_numeric_candidate_links=data.get("enable_numeric_candidate_links", False))
         state.graph = GraphStore.from_dict(data.get("graph", {}))
         for key, pattern_data in data.get("patterns", {}).items():
             state.patterns[key] = Pattern(

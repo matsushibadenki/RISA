@@ -92,7 +92,7 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 ### Progress and open questions / 進捗と課題 / 进展与待解问题
 
-*Reviewed 2026-12-14 / 2026年12月14日確認 / 2026年12月14日核对*
+*Reviewed 2026-12-15 / 2026年12月15日確認 / 2026年12月15日核对*
 
 | Status | English | 日本語 | 简体中文 |
 | --- | --- | --- | --- |
@@ -103,6 +103,7 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 | 🟢 [Done] | **Competing signatures.** Reuse training state in adoption trials. Validation CPU fell 36%, with 2,688 complete outputs and 48 snapshots matching. | **競合署名。** 採用試行で訓練状態を共有しました。検証CPUが36%減り、完全結果2,688件と保存48件が一致しました。 | **竞争签名。** 采纳试验复用训练状态，验证CPU减少36%，2,688份完整结果及48份快照一致。 |
 | 🟢 [Done] | **[Offline rehearsal](docs/G3.4-Offline-Rehearsal-2026-12-14.md).** With stable demand, two validation slots matched all four at 48/48, saving 18–29% CPU. A full shift gave 0/48. | **[オフライン再生](docs/G3.4-Offline-Rehearsal-2026-12-14.md)。** 需要が安定した場合は検証2枠で全4枠と同じ48/48件を解決し、CPUが18〜29%減りました。需要が総入れ替えになると0/48件でした。 | **[离线重放](docs/G3.4-Offline-Rehearsal-2026-12-14.md)。** 需求稳定时，两个名额与四个名额同为48/48，CPU减少18–29%。需求完全切换时为0/48。 |
 | 🟢 [Done] | [Plan payback](docs/G3.4-Plan-Payback-2026-12-14.md). In four worlds with matched quality, replay crossed the table between 896 and 3,584 queries per world with one cold start or with verified saves. Frequent ordinary saves did not recover within the tested range. | [候補の費用回収](docs/G3.4-Plan-Payback-2026-12-14.md)。品質が一致した4 worldでは、初回だけ冷復元する場合と保存検証を再利用する場合に、896〜3,584件の間で候補方式が表の総CPUを下回りました。通常の定期保存では測定範囲で回収できませんでした。 | [候选回本](docs/G3.4-Plan-Payback-2026-12-14.md)。质量相同的四个世界中，仅冷启动一次或复用保存验证时，候选在896至3,584次查询间回本。普通定期保存未在测量范围内回本。 |
+| 🟢 [Done] | [Numeric dependencies](docs/G3.4-Numeric-Candidate-Links-2026-12-15.md). A stage-by-stage audit inspired by SADL found a gap in chain discovery. An optional numeric link recovered 48/48 resource-only plans with zero false accepts. | [数値依存](docs/G3.4-Numeric-Candidate-Links-2026-12-15.md)。SADLを参考に処理段階を比較し、候補生成で数値依存が落ちる箇所を特定しました。任意の数値接続で資源のみの正例48/48件を解決し、誤受理はゼロでした。 | [数值依赖](docs/G3.4-Numeric-Candidate-Links-2026-12-15.md)。借鉴SADL的分阶段诊断，定位计划发现阶段的数值依赖丢失。可选数值连接解出48/48个仅资源正例，误接受为零。 |
 | 🟠 [Next] | Test payback with changing state and heterogeneous query batches. | 保存内容が変わり、問い合わせ構成も異なる条件で費用回収を測ります。 | 在状态变化及不同查询组成下测量回本。 |
 | 🔴 [Later] | Revisit adaptive prechecks after profiling the learned plans. Check repeated 100k runs before attempting 1M. | 学習した計画で費用を測ってから適応事前検査を再検討します。100万件への拡張前に10万件での安定性を確認します。 | 测量学得计划的开销后再评估自适应预检。扩至百万条前先验证十万条的稳定性。 |
 

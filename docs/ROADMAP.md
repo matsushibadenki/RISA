@@ -1,6 +1,6 @@
 # RISA Roadmap / RISA ロードマップ / RISA 路线图
 
-Updated: 2026-12-14. [Design assessment / 設計評価 / 设计评估](RISA-Structural-AI-Assessment-2026-09-05.md)
+Updated: 2026-12-15. [Design assessment / 設計評価 / 设计评估](RISA-Structural-AI-Assessment-2026-09-05.md)
 
 ## Authority and objective / 位置付けと目的 / 定位与目标
 
@@ -50,6 +50,7 @@ Freeze metrics and thresholds before evaluation and keep them fixed.
 | 🟢 [Done] | **[Offline rehearsal](G3.4-Offline-Rehearsal-2026-12-14.md).** With stable demand, two validation slots matched all four at 48/48, saving 18–29% CPU. A full shift gave 0/48. | **[オフライン再生](G3.4-Offline-Rehearsal-2026-12-14.md)。** 需要が安定した場合は検証2枠で全4枠と同じ48/48件を解決し、CPUが18〜29%減りました。需要が総入れ替えになると0/48件でした。 | **[离线重放](G3.4-Offline-Rehearsal-2026-12-14.md)。** 需求稳定时，两个名额与四个名额同为48/48，CPU减少18–29%。需求完全切换时为0/48。 |
 | 🟢 [Done] | [Plan payback](G3.4-Plan-Payback-2026-12-14.md). In four worlds with matched quality, replay crossed the table between 896 and 3,584 queries per world with one cold start or with verified saves. Frequent ordinary saves did not recover within the tested range. | [候補の費用回収](G3.4-Plan-Payback-2026-12-14.md)。品質が一致した4 worldでは、初回だけ冷復元する場合と保存検証を再利用する場合に、896〜3,584件の間で候補方式が表の総CPUを下回りました。通常の定期保存では測定範囲で回収できませんでした。 | [候选回本](G3.4-Plan-Payback-2026-12-14.md)。质量相同的四个世界中，仅冷启动一次或复用保存验证时，候选在896至3,584次查询间回本。普通定期保存未在测量范围内回本。 |
 | 🟢 [Done] | Add one optional exploration slot. It recovered 4/12 fully shifted queries and solved 4/12 earlier queries compared with 0/12 and 10/12 for replay alone. Preserve identical seeded adoption records while accelerating the paired bootstrap. | 任意の探索1枠を追加しました。完全変化後は履歴のみの0/12件から4/12件、従来の正例は10/12件から4/12件でした。採用記録が同一になる乱数抽出を保ち、対応付きブートストラップを高速化しました。 | 新增可选探索名额。相较仅用历史，完全变化后从0/12升至4/12，原查询从10/12变为4/12。保持相同随机采纳记录并加速配对自助法。 |
+| 🟢 [Done] | [Numeric dependencies](G3.4-Numeric-Candidate-Links-2026-12-15.md). A stage-by-stage audit inspired by SADL found a gap in chain discovery. An optional numeric link recovered 48/48 resource-only plans with zero false accepts. | [数値依存](G3.4-Numeric-Candidate-Links-2026-12-15.md)。SADLを参考に処理段階を比較し、候補生成で数値依存が落ちる箇所を特定しました。任意の数値接続で資源のみの正例48/48件を解決し、誤受理はゼロでした。 | [数值依赖](G3.4-Numeric-Candidate-Links-2026-12-15.md)。借鉴SADL的分阶段诊断，定位计划发现阶段的数值依赖丢失。可选数值连接解出48/48个仅资源正例，误接受为零。 |
 | 🟠 [Next] | Repeat the payback study with changing snapshots and heterogeneous query batches. Measure the marginal cost of independent evidence for signatures near the adoption boundary. | 保存内容が変わり、問い合わせの構成が異なる条件で費用回収を再測定します。採用閾値付近の署名について、独立した根拠を増やす追加費用を測ります。 | 在快照变化和查询组成不同的负载中重新测量回本，并测量采纳边界附近增加独立证据的边际成本。 |
 | 🔴 [Later] | Revisit adaptive prechecks and cache policies if they dominate end-to-end cost. Repeat 100k under varying load before scaling further. Defer G4 until the G3.4 criteria hold. | 総費用を支配する場合に適応事前検査とキャッシュを再検討します。規模拡大前に負荷を変えて10万件を再測定し、G4はG3.4の条件を満たしてから進めます。 | 若自适应预检和缓存主导总成本再重新评估。扩展规模前在不同负载下复测十万条，通过G3.4后再进入G4。 |
 
