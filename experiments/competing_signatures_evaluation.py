@@ -79,18 +79,26 @@ def make_panel(manifest, contracts, viable_variants, world, partition):
     return panel
 
 
-def measure(model, contracts, actions, panel, *, enabled):
+def measure(model, contracts, actions, panel, *, enabled, _view_keys=None):
     work = Counter()
     solved = false_accepts = invalid_plans = budget_returns = macro_solutions = 0
     correctness, results, false_flags = [], [], []
     query_cpu = 0.0
-    for variant, case in panel:
+    # Reuse only within one baseline or one trial. Work in the audit digest
+    # describes the logical panel, including its repeated views.
+    readings = {}
+    for index, (variant, case) in enumerate(panel):
         contract = contracts[variant]
-        diagnostics = {}
-        start = process_time()
-        result = compose_to_effect(model, actions[0], contract["goal"], **case.query,
-                                   enable_candidate_concepts=enabled, search_diagnostics=diagnostics)
-        query_cpu += process_time() - start
+        if _view_keys is not None and _view_keys[index] in readings:
+            result, diagnostics = readings[_view_keys[index]]
+        else:
+            diagnostics = {}
+            start = process_time()
+            result = compose_to_effect(model, actions[0], contract["goal"], **case.query,
+                                       enable_candidate_concepts=enabled, search_diagnostics=diagnostics)
+            query_cpu += process_time() - start
+            if _view_keys is not None:
+                readings[_view_keys[index]] = result, diagnostics
         work.update(diagnostics)
         accepted = bool(result.primitive_ids)
         valid, macro = check_result(model, contract, actions, case, result)
@@ -135,8 +143,56 @@ def full_copy_trial(model, candidate_id):
     return trial
 
 
-def validate(model, proposals, manifest, contracts, actions, panels, seed, make_trial):
+def validation_groups(model, panels, scene_ids, nuisance_states):
+    """Group explicit views, allowing only declared nuisance states to vary."""
+    seen = set(model.events_by_id)
+    seen.update(event.episode_id for event in model.events_by_id.values())
+    groups = {}
+    for partition in ("development", "final"):
+        panel = panels[partition]
+        origins = scene_ids[partition]
+        if len(origins) != len(panel) or not all(origins):
+            raise ValueError("each view requires a scene ID")
+        ids = [case.id for _, case in panel]
+        if len(set(ids)) != len(ids) or not all(ids):
+            raise ValueError("each view requires a distinct ID")
+        evidence = set(ids).union(origins)
+        if seen.intersection(evidence):
+            raise ValueError("overlapping scene or view evidence")
+        seen.update(evidence)
+        signatures, indexes = {}, {}
+        for index, ((variant, case), origin) in enumerate(zip(panel, origins)):
+            query = dict(case.query)
+            query["start_states"] = set(query["start_states"]) - nuisance_states
+            signature = variant, case.control, query
+            if signatures.setdefault(origin, signature) != signature:
+                raise ValueError("views disagree on the underlying scene")
+            indexes.setdefault(origin, []).append(index)
+        groups[partition] = list(indexes.values())
+    return groups
+
+
+def scene_deltas(groups, trial, baseline):
+    # A win requires a gain in every view. Never average away a regression.
+    return [min(trial[i] - baseline[i] for i in group) for group in groups]
+
+
+def validate(model, proposals, manifest, contracts, actions, panels, seed, make_trial, *,
+             scene_ids=None, nuisance_states=frozenset(), reuse_views=False, diagnostics=None):
     policy = manifest["adoption"]
+    groups = (validation_groups(model, panels, scene_ids, nuisance_states)
+              if scene_ids is not None else None)
+    keys = {}
+    if reuse_views:
+        if groups is None:
+            raise ValueError("view reuse requires explicit scenes")
+        # validation_groups checked all other fields. The planner reads
+        # start_states as a set. Keep even the nuisance states in this key.
+        for partition in groups:
+            keys[partition] = [(origin, frozenset(case.query["start_states"]))
+                               for origin, (_, case) in zip(scene_ids[partition], panels[partition])]
+    if diagnostics is not None:
+        diagnostics["planner_calls"] = 0
     validation = []
     trial_cpu = 0.0
     selected = proposals[:policy["candidates_per_world"]]
@@ -147,16 +203,25 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
             start = process_time()
             probe = make_trial(model, proposal.id)
             trial_cpu += process_time() - start
-            baseline = measure(model, contracts, actions, panel, enabled=True)
-            trial = measure(probe, contracts, actions, panel, enabled=True)
-            gain = sum(new - old for new, old in zip(trial["correctness"], baseline["correctness"])) / len(panel)
+            view_keys = keys.get(partition)
+            if diagnostics is not None:
+                diagnostics["planner_calls"] += 2 * (len(set(view_keys)) if reuse_views else len(panel))
+            baseline = measure(model, contracts, actions, panel, enabled=True, _view_keys=view_keys)
+            trial = measure(probe, contracts, actions, panel, enabled=True, _view_keys=view_keys)
+            after, before = trial["correctness"], baseline["correctness"]
+            evidence = [case.id for _, case in panel]
+            if groups is not None:
+                after = scene_deltas(groups[partition], after, before)
+                before = [0] * len(after)
+                evidence.extend(scene_ids[partition])
+            gain = sum(new - old for new, old in zip(after, before)) / len(after)
             lower, _ = _paired_bootstrap_interval(
-                trial["correctness"], baseline["correctness"], policy["bootstrap_samples"], seed + index,
+                after, before, policy["bootstrap_samples"], seed + index,
                 resamples=resamples,
             )
             added_errors = sum(new > old for new, old in zip(trial["false_flags"], baseline["false_flags"]))
             evaluate_unnamed_candidate(
-                model, proposal.id, partition=partition, evaluation_event_ids=[case.id for _, case in panel],
+                model, proposal.id, partition=partition, evaluation_event_ids=sorted(set(evidence)),
                 prediction_delta=0, prediction_delta_ci_lower=0, composition_delta=gain,
                 composition_delta_ci_lower=lower, minimum_gain=policy["minimum_gain"],
                 false_generalization_delta=(added_errors + trial["invalid_plans"] + trial["over_budget"]) / len(panel),

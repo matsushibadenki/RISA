@@ -1,0 +1,18 @@
+{
+  "base_manifest": "g3_competing_signatures_manifest.json",
+  "base_sha256": "c23cf4d56467a5e06b21c784a3c089c12de7a7aedb43704375850f33114ce47e",
+  "seeds": [94109, 94531, 94961],
+  "width": 4,
+  "external_signatures": 2,
+  "required_from_step": 2,
+  "positive_scenes_per_signature_per_partition": [2, 3, 4, 5, 6],
+  "negative_scenes_per_control": 1,
+  "energy_range": [10, 18],
+  "measurement_repeats": 2,
+  "clean_modes": ["single", "copy_rows", "copy_grouped", "paired", "paired_reuse"],
+  "proxy_modes": ["single", "copy_rows", "copy_grouped", "paired", "paired_reuse", "lamp_on"],
+  "proxy_positive_scenes": 5,
+  "controls": "Replace lost_state by missing authorization for external signatures. Lamp follows authorization in the first view and is forced on in the second sensor condition. Copies preserve the first sensor reading.",
+  "gate": "Keep the minimum gain, paired bootstrap and error veto. Score the worst paired change per scene. Retain every view for error checks.",
+  "hash_seeds": [0, 42]
+}
