@@ -1,0 +1,6 @@
+{
+  "mixed_manifest": "g3_mixed_numeric_payback_manifest.json",
+  "mixed_sha256": "069a64c43b4ff67e6095230cc57e4dc2c1bb296306b5c1533364f98e40d5836a",
+  "seeds": [93113, 93503, 93719],
+  "hash_seeds": [0, 42]
+}

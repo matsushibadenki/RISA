@@ -12,6 +12,7 @@ from time import process_time
 from experiments.competing_signatures_evaluation import OPTIONS, MANIFEST as BASE
 from experiments.competing_signatures_evaluation import contract_for_variant, measure, validate
 from experiments.discovered_plan_evaluation import chain_proposals, training
+from experiments.factorized_table import IncrementalFactorizedTable, add_factorized_rows, factorized_planner_view
 from experiments.independent_growth_evaluation import factorized_table
 from experiments.numeric_candidate_links_evaluation import MANIFEST as TEMPLATES, contract_for_condition
 from experiments.plan_payback_evaluation import comparable_payload, panel
@@ -154,11 +155,12 @@ def run_epoch(state, audit, expected, requests, protocol, paths, enabled):
     return restored, rows
 
 
-def run_arm(protocol, base, world, seed, contracts, actions, updates, batches, mode):
+def run_arm(protocol, base, world, seed, contracts, actions, updates, batches, mode, *, compare_table=False):
     learner = state = RisaState(enable_long_candidate_discovery=mode != "table",
                                 enable_numeric_candidate_links=mode == "numeric")
     setup_cpu = 0.0
     rows = []
+    tracker = IncrementalFactorizedTable() if compare_table and mode == "table" else None
     with TemporaryDirectory() as directory:
         paths = {name: CheckpointSeries(Path(directory) / name) for name in ("updates", "periodic")}
         for events, (panels, cases, requests) in zip(updates, batches):
@@ -168,10 +170,28 @@ def run_arm(protocol, base, world, seed, contracts, actions, updates, batches, m
             validation_cpu = table_cpu = 0.0
             adopted = []
             retention = 0
+            comparison = {}
             if mode == "table":
                 start = process_time()
                 state = factorized_table(learner)
                 table_cpu = process_time() - start
+                if tracker is not None:
+                    start = process_time()
+                    rebuilt_rows = {}
+                    add_factorized_rows(rebuilt_rows, learner.events_by_id.values())
+                    rebuilt_view = factorized_planner_view(learner, rebuilt_rows)
+                    view_cpu = process_time() - start
+                    start = process_time()
+                    view, count, did_rebuild = tracker.refresh(learner, (event.id for event in events))
+                    delta_cpu = process_time() - start
+                    payloads = [
+                        json.dumps(candidate.to_dict(), sort_keys=True, separators=(",", ":"))
+                        for candidate in (state, rebuilt_view, view)
+                    ]
+                    assert payloads[0] == payloads[1] == payloads[2]
+                    comparison = dict(table_build_cpu={"full": table_cpu, "view": view_cpu, "delta": delta_cpu},
+                                      table_build_events={"full": len(learner.events_by_id), "delta": count},
+                                      table_rebuilt=did_rebuild)
             else:
                 state = learner
                 relevant = [
@@ -189,6 +209,11 @@ def run_arm(protocol, base, world, seed, contracts, actions, updates, batches, m
 
             audit = partial(measure, contracts=contracts, actions=actions, panel=cases, enabled=mode != "table")
             expected = audit(state)
+            if tracker is not None:
+                for trial in (rebuilt_view, view):
+                    observed = audit(trial)
+                    assert observed["results"] == expected["results"] and observed["work"] == expected["work"]
+                state = view
             assert not any(expected[key] for key in ("false_accepts", "invalid_plans", "over_budget"))
             prior_bytes = paths["updates"].previous_bytes
             restored, timings = run_epoch(state, audit, expected, requests, protocol, paths, mode != "table")
@@ -203,11 +228,12 @@ def run_arm(protocol, base, world, seed, contracts, actions, updates, batches, m
                 persistence_work={name: path.counters() for name, path in paths.items()},
                 phase_cpu={name: {key: v["cpu"] for key, v in path.profile.items()} for name, path in paths.items()},
                 timings=timings,
+                **comparison,
             ))
     return dict(world=world, mode=mode, epochs=rows)
 
 
-def evaluate(protocol):
+def evaluate(protocol, *, compare_table=False, modes=MODES):
     base = fixed_input(BASE, protocol["base_sha256"])
     templates = fixed_input(TEMPLATES, protocol["templates_sha256"])
     base["adoption"] = dict(base["adoption"], candidates_per_world=protocol["adoption_slots"])
@@ -219,8 +245,9 @@ def evaluate(protocol):
                        random.Random(seed).sample(range(100, 1000), len(template["steps"]))]
             contracts, updates = build_updates(protocol, template, actions, world)
             batches = query_batches(protocol, base, contracts, actions, world, updates)
-            for mode in MODES:
-                rows.append(run_arm(protocol, base, world, seed, contracts, actions, updates, batches, mode))
+            for mode in modes:
+                rows.append(run_arm(protocol, base, world, seed, contracts, actions, updates, batches, mode,
+                                    compare_table=compare_table))
     return rows
 
 

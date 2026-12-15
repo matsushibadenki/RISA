@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 from time import process_time
 
 from experiments.compositional_holdout import heldout_cases, training_episode
+from experiments.factorized_table import add_factorized_rows
 from experiments.temporal_candidate_evaluation import _paired_bootstrap_interval
-from risa.core.models import StructuralPrimitive
 from risa.core.state import RisaState
 from risa.engine.candidate_discovery import evaluate_unnamed_candidate, rebuild_candidate_inference_index
 from risa.engine.composer import compose_to_effect
@@ -70,21 +70,7 @@ def factorized_table(state):
     table.events_by_id = dict(state.events_by_id)
     table.state_variable_specs = dict(state.state_variable_specs)
     table.exclusive_state_groups = deepcopy(state.exclusive_state_groups)
-    rows = {}
-    for event in state.events_by_id.values():
-        primitive = StructuralPrimitive('', 'transition', 'joint',
-            input_conditions={'process:' + event.action},
-            input_state_conditions={'state:' + x for x in event.preconditions},
-            consumed_states={'state:' + x for x in event.consumed_states},
-            state_group_updates=event.state_group_updates,
-            numeric_preconditions=event.numeric_preconditions, state_variable_deltas=event.state_variable_deltas,
-            output_states=set(event.observed_effects), adopted=True, adoption_score=1)
-        signature = json.dumps(primitive.to_dict(), sort_keys=True)
-        row = rows.setdefault(signature, primitive)
-        row.evidence_event_ids.add(event.id)
-    for signature, row in rows.items():
-        row.id = 'table:' + sha256(signature.encode()).hexdigest()[:16]
-        table.structural_primitives[row.id] = row
+    add_factorized_rows(table.structural_primitives, state.events_by_id.values(), canonicalize=False)
     return RisaState.from_dict(table.to_dict())
 
 
