@@ -57,3 +57,32 @@ def test_table_rebuilds_for_reported_replacement_and_unlisted_appends():
     view, count, rebuilt = tracker.refresh(learner, [])
     assert (count, rebuilt) == (2, True)
     assert view.to_dict() == factorized_table(learner).to_dict()
+
+
+def test_selective_support_invalidation_reuses_rows_and_preserves_history(tmp_path):
+    first = Event(id="first", action="run", timestamp=1, actor="a", target="b",
+                  actor_roles=["operator"], target_roles=["device"], observed_effects=["done"])
+    second = replace(first, id="second", timestamp=2, actor="c", target="c")
+    learner = train_events(RisaState(), [first, second])
+    tracker = IncrementalFactorizedTable()
+    original, _, _ = tracker.refresh(learner, learner.events_by_id)
+    primitive, = original.structural_primitives.values()
+
+    partial, count, rebuilt = tracker.refresh(learner, [], excluded_event_ids={"first"})
+    assert (count, rebuilt) == (1, False)
+    assert partial.structural_primitives[primitive.id] is primitive
+    assert primitive.evidence_event_ids == {"second"}
+    assert partial.events_by_id["first"] == first
+
+    fully_excluded, count, rebuilt = tracker.refresh(learner, [], excluded_event_ids={"first", "second"})
+    assert (count, rebuilt) == (1, False)
+    assert not fully_excluded.structural_primitives
+
+    reinstated, count, rebuilt = tracker.refresh(learner, [], excluded_event_ids={"second"})
+    assert (count, rebuilt) == (1, False)
+    full, _, _ = IncrementalFactorizedTable().refresh(
+        learner, learner.events_by_id, excluded_event_ids={"second"},
+    )
+    assert reinstated.to_dict() == full.to_dict()
+    save_state(reinstated, tmp_path)
+    assert load_state(tmp_path).to_dict() == full.to_dict()

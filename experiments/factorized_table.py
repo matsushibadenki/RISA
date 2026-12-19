@@ -1,5 +1,5 @@
 """Factorized Event contracts for the same-planner controls."""
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from hashlib import sha256
 import json
 
@@ -53,19 +53,26 @@ class IncrementalFactorizedTable:
     """Maintain Event-backed rows when the learner changes.
 
     Supply every changed Event ID. The append path reuses all untouched
-    rows. Reported replacement, removal, uncertain append counts or a new
-    source map trigger a rebuild.
+    rows. Exclusions remove rule support without changing the source Events
+    or observed precedence. Supply the complete current set of exclusions
+    on every call. Source edits, uncertain append counts and new source maps
+    trigger a rebuild.
     """
 
     def __init__(self) -> None:
         self._source: dict[str, Event] | None = None
         self._seen: set[str] = set()
         self._rows: dict[str, StructuralPrimitive] = {}
+        self._excluded: frozenset[str] = frozenset()
 
-    def refresh(self, state: RisaState, changed_event_ids: Iterable[str]) -> tuple[RisaState, int, bool]:
+    def refresh(self, state: RisaState, changed_event_ids: Iterable[str], *,
+                excluded_event_ids: Collection[str] = ()) -> tuple[RisaState, int, bool]:
         """Return the planner view, processed Event count and rebuild flag."""
         source = state.events_by_id
         changed = dict.fromkeys(changed_event_ids)
+        excluded = frozenset(excluded_event_ids)
+        if any(event_id not in source for event_id in excluded):
+            raise ValueError("cannot exclude unknown factorized table evidence")
         append = (
             source is self._source
             and not self._seen.intersection(changed)
@@ -75,16 +82,30 @@ class IncrementalFactorizedTable:
         if append:
             # Build the changed rows before touching any existing support set.
             additions: dict[str, StructuralPrimitive] = {}
-            add_factorized_rows(additions, (source[event_id] for event_id in changed))
+            removed_ids = (excluded - self._excluded).intersection(self._seen)
+            added_ids = [event_id for event_id in changed if event_id not in excluded]
+            added_ids.extend(sorted(self._excluded - excluded))
+            removals: dict[str, StructuralPrimitive] = {}
+            add_factorized_rows(removals, (source[event_id] for event_id in sorted(removed_ids)))
+            add_factorized_rows(additions, (source[event_id] for event_id in added_ids))
+            append = all(row_id in self._rows and row.evidence_event_ids <= self._rows[row_id].evidence_event_ids
+                         for row_id, row in removals.items())
+        if append:
+            for row_id, row in removals.items():
+                stored = self._rows[row_id]
+                stored.evidence_event_ids.difference_update(row.evidence_event_ids)
+                if not stored.evidence_event_ids:
+                    del self._rows[row_id]
             for row_id, row in additions.items():
                 self._rows.setdefault(row_id, row).evidence_event_ids.update(row.evidence_event_ids)
             self._seen.update(changed)
-            count = len(changed)
+            count = len(added_ids) + len(removed_ids)
         else:
             rows: dict[str, StructuralPrimitive] = {}
-            add_factorized_rows(rows, source.values())
+            add_factorized_rows(rows, (event for event in source.values() if event.id not in excluded))
             self._rows = rows
             self._seen = set(source)
             self._source = source
             count = len(source)
+        self._excluded = excluded
         return factorized_planner_view(state, self._rows), count, not append

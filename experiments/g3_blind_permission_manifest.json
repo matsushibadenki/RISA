@@ -1,0 +1,20 @@
+{
+  "base_manifest": "g3_competing_signatures_manifest.json",
+  "base_sha256": "c23cf4d56467a5e06b21c784a3c089c12de7a7aedb43704375850f33114ce47e",
+  "width": 4,
+  "external_signatures": 2,
+  "required_from_step": 2,
+  "scenarios": {
+    "clear": [97117, 97151],
+    "resolves": [97283, 97327],
+    "ambiguous": [97423, 97463],
+    "conflict": [97511, 97583]
+  },
+  "background_events": [0, 256],
+  "minimum_pairs": 2,
+  "measurement_repeats": 2,
+  "negative_scenes_per_control": 1,
+  "energy_range": [10, 18],
+  "hash_seeds": [0, 42],
+  "protocol": "Start with two independent matched pairs per signature. Acquire two more only for unresolved signatures, within the same acquisition cap for both builders. True names are randomly assigned opaque state labels. No answers or old IDs reach inference. Matched readings may separate both candidate states, leave them correlated, or contradict each other. Hold ambiguous rules when their previous support is contradicted. Compare all query and persistence results after each acquisition batch."
+}
