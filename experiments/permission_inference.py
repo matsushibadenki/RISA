@@ -56,7 +56,7 @@ class MatchedAttempts:
 @dataclass(frozen=True)
 class Correction:
     status: str
-    hypotheses: tuple[str, ...] = ()
+    hypotheses: tuple[str, ...] | tuple[tuple[str, ...], ...] = ()
     excluded: tuple[str, ...] = ()
     replacements: tuple[Event, ...] = ()
     observations: tuple[str, ...] = ()
@@ -127,10 +127,7 @@ def _infer_group(pairs, history, minimum_pairs):
     positives = [labels(pair.success.observed_states_before) for pair in pairs]
     negatives = [labels(pair.blocked.observed_states_before) for pair in pairs]
     references = tuple(sorted({event.id for p in pairs for event in (p.success, p.blocked)}))
-    same_episode = {pair.success.episode_id for pair in pairs}
-    actors = {normalize_label(pair.success.actor) for pair in pairs}
-    targets = {normalize_label(pair.success.target) for pair in pairs}
-    if min(len(same_episode), len(actors), len(targets), len(references) // 2) < minimum_pairs:
+    if not independent_pairs(pairs, minimum_pairs):
         return Correction("insufficient", observations=references)
     invalidated = tuple(sorted(event.id for event in history
                                if any(labels(event.preconditions) <= states for states in negatives)))
@@ -153,3 +150,10 @@ def _infer_group(pairs, history, minimum_pairs):
         pair.success, preconditions=sorted(stable | {predicate}),
     ) for pair in pairs)
     return Correction("resolved", hypotheses, invalidated, replacements, references)
+
+
+def independent_pairs(pairs, minimum_pairs):
+    episodes = {pair.success.episode_id for pair in pairs}
+    actors = {normalize_label(pair.success.actor) for pair in pairs}
+    targets = {normalize_label(pair.success.target or "") for pair in pairs}
+    return min(len(episodes), len(actors), len(targets)) >= minimum_pairs

@@ -145,6 +145,10 @@ class EvaluationArm:
         elif fresh:
             self.decisions, scopes = self.inference.ingest(fresh)
         inference_cpu = process_time() - start
+        return self.apply_decisions(self.decisions, inference_cpu=inference_cpu, scopes=scopes)
+
+    def apply_decisions(self, decisions, *, inference_cpu, scopes):
+        self.decisions = decisions
         start = process_time()
         additions, excluded = reconcile(self.decisions, self.archive)
         changed = bool(additions or excluded != self.excluded)
@@ -164,7 +168,8 @@ class EvaluationArm:
         return dict(scopes=scopes, visited=visited, inference_cpu=inference_cpu, update_cpu=update_cpu)
 
 
-def compare_phase(phase, fresh, arms, acquired, batches, run_queries, common_cpu, minimum):
+def compare_phase(phase, fresh, arms, acquired, batches, run_queries, common_cpu, minimum, *,
+                  update=None, replay=replay_archived):
     acquired.extend(fresh)
     batches.append(len(fresh))
     ledger, restored = sample_evidence(acquired, batch_sizes=batches)
@@ -173,11 +178,11 @@ def compare_phase(phase, fresh, arms, acquired, batches, run_queries, common_cpu
     if len(batches) % 2 == 0:
         ordered = ordered[::-1]
     for name, arm in ordered:
-        work = arm.ingest(fresh, acquired)
+        work = arm.ingest(fresh, acquired) if update is None else update(arm, acquired)
 
         def query_and_audit(model):
             old = [model.events_by_id[e.id] for e in arm.history]
-            decisions, archive, excluded = replay_archived(old, restored, batches, minimum)
+            decisions, archive, excluded = replay(old, restored, batches, minimum)
             assert (decisions, archive, excluded) == (arm.decisions, arm.archive, arm.excluded)
             links = {eid for row in model.structural_primitives.values() for eid in row.evidence_event_ids}
             assert links == set(model.events_by_id) - excluded

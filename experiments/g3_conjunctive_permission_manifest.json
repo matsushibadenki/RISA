@@ -1,0 +1,34 @@
+{
+  "blind_manifest": "g3_blind_permission_manifest.json",
+  "blind_sha256": "ed71d232a254963debdfb3767b8ae3985f9aa188405c1425456f59cca4daa8c5",
+  "seeds": {
+    "mixed": [99103, 99109],
+    "informative": [99233, 99241],
+    "correlated": [99317, 99349]
+  },
+  "background_events": [0, 256],
+  "minimum_pairs": 2,
+  "maximum_width": 2,
+  "maximum_predicates": 12,
+  "recovered_step_energy_min": 5,
+  "initial_pair_unit_cost": 1,
+  "followup_rounds": 4,
+  "followup_budget": 4,
+  "offers": {
+    "mixed": [
+      {"probe": "all", "cost": 1}, {"probe": "all", "cost": 1},
+      {"probe": "singleton", "rank": 0, "cost": 2}, {"probe": "singleton", "rank": 1, "cost": 1},
+      {"probe": "singleton", "rank": 2, "cost": 2}
+    ],
+    "informative": [
+      {"probe": "singleton", "rank": 0, "cost": 2}, {"probe": "singleton", "rank": 1, "cost": 1},
+      {"probe": "singleton", "rank": 2, "cost": 2}
+    ],
+    "correlated": [
+      {"probe": "all", "cost": 1}, {"probe": "all", "cost": 1},
+      {"probe": "all", "cost": 1}, {"probe": "all", "cost": 1}
+    ]
+  },
+  "hash_seeds": [0, 42],
+  "protocol": "Adopt a singleton from two independent matched pairs per signature. Deliver a counterexample to the older rule on the first signature, then compare fixed and discriminating choices across four identical checkpoints. All offers, measured cases and hidden outcomes are fixed before learning. Audit missing conjuncts, distractors, actor and target role, identity, insufficient energy at the disputed step, and plan budget."
+}
