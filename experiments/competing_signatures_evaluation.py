@@ -178,7 +178,8 @@ def scene_deltas(groups, trial, baseline):
 
 
 def validate(model, proposals, manifest, contracts, actions, panels, seed, make_trial, *,
-             scene_ids=None, nuisance_states=frozenset(), reuse_views=False, diagnostics=None):
+             scene_ids=None, nuisance_states=frozenset(), reuse_views=False,
+             reuse_baseline=False, diagnostics=None):
     policy = manifest["adoption"]
     groups = (validation_groups(model, panels, scene_ids, nuisance_states)
               if scene_ids is not None else None)
@@ -197,6 +198,7 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
     trial_cpu = 0.0
     selected = proposals[:policy["candidates_per_world"]]
     resamples = {} if len(selected) > 1 else None
+    baselines = {}
     for proposal in selected:
         for index, partition in enumerate(("development", "final")):
             panel = panels[partition]
@@ -204,9 +206,16 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
             probe = make_trial(model, proposal.id)
             trial_cpu += process_time() - start
             view_keys = keys.get(partition)
+            baseline = baselines.get(partition)
+            calls = len(set(view_keys)) if reuse_views else len(panel)
+            if baseline is None:
+                baseline = measure(model, contracts, actions, panel, enabled=True, _view_keys=view_keys)
+                if reuse_baseline:
+                    baselines[partition] = baseline
+                if diagnostics is not None:
+                    diagnostics["planner_calls"] += calls
             if diagnostics is not None:
-                diagnostics["planner_calls"] += 2 * (len(set(view_keys)) if reuse_views else len(panel))
-            baseline = measure(model, contracts, actions, panel, enabled=True, _view_keys=view_keys)
+                diagnostics["planner_calls"] += calls
             trial = measure(probe, contracts, actions, panel, enabled=True, _view_keys=view_keys)
             after, before = trial["correctness"], baseline["correctness"]
             evidence = [case.id for _, case in panel]
@@ -220,12 +229,17 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
                 resamples=resamples,
             )
             added_errors = sum(new > old for new, old in zip(trial["false_flags"], baseline["false_flags"]))
+            active = proposal.lifecycle_status == "adopted" and not proposal.dormant
             evaluate_unnamed_candidate(
                 model, proposal.id, partition=partition, evaluation_event_ids=sorted(set(evidence)),
                 prediction_delta=0, prediction_delta_ci_lower=0, composition_delta=gain,
                 composition_delta_ci_lower=lower, minimum_gain=policy["minimum_gain"],
                 false_generalization_delta=(added_errors + trial["invalid_plans"] + trial["over_budget"]) / len(panel),
             )
+            # The planner's candidate index includes only active adopted plans.
+            # An adoption or removal makes previous baseline results stale.
+            if active != (proposal.lifecycle_status == "adopted" and not proposal.dormant):
+                baselines.clear()
             payload = json.dumps([baseline["results"], trial["results"], baseline["work"], trial["work"]],
                                  sort_keys=True).encode()
             validation.append(dict(id=proposal.id, partition=partition, status=proposal.lifecycle_status,

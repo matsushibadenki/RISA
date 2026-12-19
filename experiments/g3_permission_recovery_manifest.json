@@ -1,0 +1,11 @@
+{
+  "scene_manifest": "g3_scene_views_manifest.json",
+  "scene_sha256": "2eb17420716c14baa973c0346e62bb6f6ec2ca6150dfc60f12697d1092f9a5a8",
+  "seeds": [95233, 95527, 96013],
+  "validation_positives": 6,
+  "measurement_repeats": 3,
+  "arms": ["audit", "correlated", "one_edge", "both_edges", "both_edges_cached", "rebuild", "table_append", "table_rebuild"],
+  "query_rounds": [1, 8, 32],
+  "acquisition": "For each affected signature collect a success with permission and lamp off, and a failed attempt with no permission and lamp on. The paired successful transitions expose one or both edges incident to the disputed step. The matched correlated control has the same attempts but lamp status tracks permission.",
+  "hash_seeds": [0, 42]
+}

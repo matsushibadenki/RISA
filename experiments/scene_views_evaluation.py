@@ -68,9 +68,11 @@ def render_panel(protocol, base, contracts, actions, variants, world, partition,
             readings += ("copy",)
         elif mode in ("paired", "paired_reuse"):
             readings += ("on",)
+        elif mode == "lamp_off_on":
+            readings = ("off", "on")
         for reading in readings:
             observed = list(states)
-            if external and (reading == "on" or token in states):
+            if external and (reading == "on" or (reading != "off" and token in states)):
                 observed.append(lamp)
             if reading != "original":
                 observed.reverse()
