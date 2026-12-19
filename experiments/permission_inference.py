@@ -62,6 +62,22 @@ class Correction:
     observations: tuple[str, ...] = ()
 
 
+def _group_new_attempts(attempts, seen):
+    groups, added = defaultdict(list), {}
+    for pair in attempts:
+        if not pair.comparable():
+            continue
+        ids = (pair.success.id, pair.blocked.id)
+        previous = [added.get(event_id, seen.get(event_id)) for event_id in ids]
+        if any(old is not None for old in previous):
+            if any(old != pair for old in previous):
+                raise ValueError("matched observation IDs must identify one pair")
+            continue
+        added.update((event_id, pair) for event_id in ids)
+        groups[transition_scope(pair.success)].append(pair)
+    return groups, added
+
+
 def infer_corrections(history, attempts, *, minimum_pairs):
     """Keep only positive predicates consistent with every matched observation.
 
@@ -72,18 +88,7 @@ def infer_corrections(history, attempts, *, minimum_pairs):
     """
     if minimum_pairs < 2:
         raise ValueError("independent matched observations are required")
-    groups = defaultdict(list)
-    seen = {}
-    for pair in attempts:
-        if pair.comparable():
-            ids = (pair.success.id, pair.blocked.id)
-            previous = [seen[event_id] for event_id in ids if event_id in seen]
-            if previous:
-                if any(old != pair for old in previous):
-                    raise ValueError("matched observation IDs must identify one pair")
-                continue
-            seen.update((event_id, pair) for event_id in ids)
-            groups[transition_scope(pair.success)].append(pair)
+    groups, _ = _group_new_attempts(attempts, {})
     evidence = defaultdict(list)
     for event in history:
         if event.transition_succeeded and eligible(event):
@@ -91,6 +96,31 @@ def infer_corrections(history, attempts, *, minimum_pairs):
             if scope in groups:
                 evidence[scope].append(event)
     return {scope: _infer_group(groups[scope], evidence[scope], minimum_pairs) for scope in groups}
+
+
+class IncrementalPermissionInference:
+    """Recheck only scopes with new evidence against immutable original history."""
+
+    def __init__(self, history, *, minimum_pairs):
+        if minimum_pairs < 2:
+            raise ValueError("independent matched observations are required")
+        self._minimum_pairs = minimum_pairs
+        self._history = defaultdict(list)
+        for event in history:
+            if event.transition_succeeded and eligible(event):
+                self._history[transition_scope(event)].append(event)
+        self._attempts = {}
+        self._seen = {}
+        self.decisions = {}
+
+    def ingest(self, attempts):
+        groups, added = _group_new_attempts(attempts, self._seen)
+        for scope, new in groups.items():
+            pairs = self._attempts.setdefault(scope, [])
+            pairs.extend(new)
+            self.decisions[scope] = _infer_group(pairs, self._history.get(scope, ()), self._minimum_pairs)
+        self._seen.update(added)
+        return self.decisions, len(groups)
 
 
 def _infer_group(pairs, history, minimum_pairs):

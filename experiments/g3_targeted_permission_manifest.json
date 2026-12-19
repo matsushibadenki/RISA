@@ -1,0 +1,31 @@
+{
+  "blind_manifest": "g3_blind_permission_manifest.json",
+  "blind_sha256": "ed71d232a254963debdfb3767b8ae3985f9aa188405c1425456f59cca4daa8c5",
+  "seeds": {
+    "mixed": [98101, 98123],
+    "informative": [98207, 98221],
+    "correlated": [98317, 98321]
+  },
+  "background_events": [0, 256],
+  "initial_pairs_per_signature": 2,
+  "initial_pair_unit_cost": 1,
+  "acquisition_budget_per_signature": 4,
+  "acquisition_rounds": 4,
+  "offers": {
+    "mixed": [
+      {"probe": "all", "cost": 1}, {"probe": "all", "cost": 1},
+      {"probe": "singleton", "rank": 0, "cost": 2}, {"probe": "singleton", "rank": 1, "cost": 1},
+      {"probe": "singleton", "rank": 2, "cost": 2}
+    ],
+    "informative": [
+      {"probe": "singleton", "rank": 0, "cost": 2}, {"probe": "singleton", "rank": 1, "cost": 1},
+      {"probe": "singleton", "rank": 2, "cost": 2}
+    ],
+    "correlated": [
+      {"probe": "all", "cost": 1}, {"probe": "all", "cost": 1},
+      {"probe": "all", "cost": 1}, {"probe": "all", "cost": 1}
+    ]
+  },
+  "arrival": "One matched counterexample targets the first disputed scope in every world, after all paid acquisitions. Its recorded scene timestamp predates the acquisition window. Measurement probes the extra guard both present and absent before and after arrival.",
+  "hash_seeds": [0, 42]
+}

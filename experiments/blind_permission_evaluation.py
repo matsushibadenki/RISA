@@ -103,7 +103,7 @@ def acquire(scenario, batch, seed, references, masks, requested, start, pairs_pe
     return pairs
 
 
-def sample_evidence(attempts):
+def sample_evidence(attempts, *, batch_sizes=None):
     """Persist matched observations and read them back for the planner audit."""
     def event_from_dict(raw):
         return Event(**dict(raw, state_variable_specs={name: StateVariableSpec(**spec)
@@ -113,11 +113,15 @@ def sample_evidence(attempts):
         path = Path(root) / "matched-observations.json"
         start = process_time()
         records = [asdict(pair) for pair in attempts]
-        text = json.dumps(records, sort_keys=True, separators=(",", ":")).encode()
+        payload = records if batch_sizes is None else dict(attempts=records, batch_sizes=batch_sizes)
+        text = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
         path.write_bytes(text)
         save_cpu = process_time() - start
         start = process_time()
         saved = json.loads(path.read_bytes())
+        if batch_sizes is not None:
+            assert saved["batch_sizes"] == batch_sizes
+            saved = saved["attempts"]
         restored = [MatchedAttempts(event_from_dict(raw["success"]), event_from_dict(raw["blocked"]),
                                     raw["success_variables"], raw["blocked_variables"]) for raw in saved]
         restore_cpu = process_time() - start
