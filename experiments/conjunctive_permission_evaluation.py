@@ -9,7 +9,9 @@ from time import process_time
 
 from experiments.blind_permission_evaluation import fixture
 from experiments.competing_signatures_evaluation import OPTIONS, measure
-from experiments.conjunctive_permission import ConjunctionOffer, choose_conjunction_offer, relearn_conjunction
+from experiments.conjunctive_permission import (
+    ConjunctionOffer, choose_conjunction_lookahead, choose_conjunction_offer, relearn_conjunction,
+)
 from experiments.discovered_plan_evaluation import replay_valid
 from experiments.permission_inference import transition_scope
 from experiments.permission_recovery_evaluation import read_protocol, verify_disjoint
@@ -77,6 +79,10 @@ def prepare_world(protocol, blind, base, family, scenario, seed, background):
 
 
 def make_panels(truth, actions, test, variant, step, guard, decoys):
+    return make_guarded_panels(truth, actions, test, variant, step, (guard,), decoys)
+
+
+def make_guarded_panels(truth, actions, test, variant, step, guards, decoys, *, distractor_target=None):
     before, after = [], []
     for v, case in test:
         if v != variant:
@@ -84,15 +90,30 @@ def make_panels(truth, actions, test, variant, step, guard, decoys):
             after.append((v, case))
             continue
         with_guard = replace(case, id=f"{case.id}:guard",
-                             query=dict(case.query, start_states=[*case.query["start_states"], guard]))
+                             query=dict(case.query, start_states=[*case.query["start_states"], *guards]))
         before.append((v, with_guard))
         after.append((v, with_guard))
         if case.control == "valid":
-            low = truth[v]["steps"][step]["energy_min"] - 1
-            low -= sum(item["delta"] for item in truth[v]["steps"][:step])
+            prefix = truth[v]["steps"][:step]
+            limit = truth[v]["steps"][step]["energy_min"]
+            low = limit - 1 - sum(item["delta"] for item in prefix)
+            balance = low
+            for earlier in prefix:
+                assert earlier["energy_min"] <= balance
+                balance += earlier["delta"]
+                assert 0 <= balance <= truth[v]["max_energy"]
+            assert balance == limit - 1
+            for guard in guards:
+                omitted = [item for item in guards if item != guard]
+                suffix = f":{guard}" if len(guards) > 1 else ""
+                after.append((v, replace(case, control="missing_guard", id=f"{case.id}:missing_guard{suffix}",
+                                         query=dict(case.query, start_states=[*case.query["start_states"], *omitted]))))
+            wrong_guard_states = list(case.query["start_states"])
+            if distractor_target is not None:
+                wrong_guard_states.extend(guard for guard in guards if guard != distractor_target)
+            wrong_guard_states.extend(sorted(decoys))
             for control, changes in (
-                ("missing_guard", {}),
-                ("wrong_guard", dict(start_states=[*case.query["start_states"], *decoys])),
+                ("wrong_guard", dict(start_states=wrong_guard_states)),
                 ("late_resource", dict(start_states=with_guard.query["start_states"],
                                        start_variables={"energy": low})),
                 ("target_role", dict(start_states=with_guard.query["start_states"], target_roles=["visitor"])),
@@ -102,7 +123,7 @@ def make_panels(truth, actions, test, variant, step, guard, decoys):
     true_contracts = list(truth)
     focus = truth[variant]
     steps = [dict(item) for item in focus["steps"]]
-    steps[step]["requires"] = [*steps[step]["requires"], guard]
+    steps[step]["requires"] = [*steps[step]["requires"], *guards]
     true_contracts[variant] = dict(focus, steps=steps)
     for v, case in after:
         applicable = replay_valid(true_contracts[v], actions, case.query, actions) is not None
@@ -126,15 +147,16 @@ def recovery_replay(history, attempts, batches, minimum, *, scope, limits):
 
 
 def run_policy(protocol, name, source, training_cpu, history, scope, initial, late, menu, outcomes,
-               early_queries, incident_queries):
+               early_queries, incident_queries, *, forced_rounds=None):
     minimum = protocol["minimum_pairs"]
     limits = {k: protocol[k] for k in ("minimum_pairs", "maximum_width", "maximum_predicates")}
+    limits["inclusion_minimal"] = protocol.get("inclusion_minimal", False)
     arms = {kind: EvaluationArm(history, source, minimum, selective=kind == "partial")
             for kind in ("partial", "full")}
     acquired, batches = [], []
     rows = [compare_phase("prior_rule", initial, arms, acquired, batches, early_queries, training_cpu, minimum)]
     assert arms["partial"].decisions[scope].status == "resolved"
-    rows.append(compare_phase("withdrawn", [late], arms, acquired, batches, incident_queries, training_cpu, minimum))
+    rows.append(compare_phase("withdrawn", late, arms, acquired, batches, incident_queries, training_cpu, minimum))
     base = arms["partial"].decisions.copy()
     assert base[scope].status == "conflict"
     sibling_scope, = base.keys() - {scope}
@@ -142,7 +164,10 @@ def run_policy(protocol, name, source, training_cpu, history, scope, initial, la
     start = process_time()
     indexed = [event for event in history if transition_scope(event) == scope]
     current = relearn_conjunction(indexed, acquired, scope, base[scope], **limits)
-    assert current.status == "ambiguous" and len(current.hypotheses) == 3
+    if forced_rounds is None:
+        assert current.status == "ambiguous" and len(current.hypotheses) == protocol.get("guard_count", 3)
+    else:
+        assert current.status == "conflict" and not current.replacements
     decision_cpu = process_time() - start
     acquisition_cpu = 0.0
     bought = []
@@ -150,15 +175,27 @@ def run_policy(protocol, name, source, training_cpu, history, scope, initial, la
     budget = protocol["followup_budget"]
     for index in range(protocol["followup_rounds"]):
         start = process_time()
-        offer = None if current.status == "resolved" else choose_conjunction_offer(
-            remaining, current.hypotheses, budget=budget, targeted=name == "targeted",
-        )
+        if forced_rounds is not None:
+            offer = next((item for item in remaining if item.id == forced_rounds.get(index)), None)
+        elif current.status == "resolved":
+            offer = None
+        elif name == "lookahead":
+            offer = choose_conjunction_lookahead(
+                remaining, current.hypotheses, budget=budget,
+                depth=min(protocol["lookahead_depth"], protocol["followup_rounds"] - index),
+                max_offers=protocol["lookahead_max_offers"],
+            )
+        else:
+            offer = choose_conjunction_offer(
+                remaining, current.hypotheses, budget=budget, targeted=name == "targeted",
+            )
         decision_cpu += process_time() - start
         start = process_time()
         fresh = []
         if offer is not None:
             fresh = [outcomes[offer.id]]
-            bought.append(dict(id=offer.id, cost=offer.cost))
+            assert offer.cost <= budget
+            bought.append(dict(round=index, id=offer.id, cost=offer.cost))
             remaining.remove(offer)
             budget -= offer.cost
         acquisition_cpu += process_time() - start
@@ -194,7 +231,7 @@ def run_world(protocol, blind, base, family, scenario, seed, background):
     source = train_events(RisaState(), history, OPTIONS)
     training_cpu = process_time() - start
     order = ("fixed", "targeted") if sum(world.encode()) % 2 else ("targeted", "fixed")
-    policies = [run_policy(protocol, name, source, training_cpu, history, scope, initial, late, menu, outcomes,
+    policies = [run_policy(protocol, name, source, training_cpu, history, scope, initial, [late], menu, outcomes,
                            earlier, later) for name in order]
     policies.sort(key=lambda result: result["policy"])
     for policy in policies:

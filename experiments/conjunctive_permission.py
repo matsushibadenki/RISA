@@ -1,6 +1,7 @@
 """Relearn a withdrawn positive prerequisite as a bounded conjunction."""
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from functools import lru_cache
 from hashlib import sha256
 from itertools import combinations
 import json
@@ -44,8 +45,58 @@ def choose_conjunction_offer(offers, hypotheses, *, budget, targeted):
     return best
 
 
-def relearn_conjunction(history, attempts, scope, withdrawn, *, minimum_pairs, maximum_width, maximum_predicates):
-    """Enumerate all bounded conjunctions and adopt only a unique fit."""
+def choose_conjunction_lookahead(offers, hypotheses, *, budget, depth, max_offers):
+    """Choose a bounded decision tree using only the remaining hypotheses.
+
+    Rank trees by the number of hypotheses resolved, then by the largest
+    remaining ambiguity, then by cost summed over equally weighted hypotheses.
+    Resolve ties using the original menu order.
+    """
+    if not 1 <= depth <= 3 or not 1 <= max_offers <= 12:
+        raise ValueError("invalid lookahead limits")
+    if len(hypotheses) <= 1:
+        return None
+    affordable = tuple(offer for offer in offers if offer.cost <= budget)
+    if len(affordable) > max_offers:
+        return choose_conjunction_offer(affordable, hypotheses, budget=budget, targeted=True)
+    candidates = tuple(frozenset(condition) for condition in hypotheses)
+    partitions = []
+    for offer in affordable:
+        left = frozenset(i for i, condition in enumerate(candidates) if condition <= offer.left)
+        right = frozenset(i for i, condition in enumerate(candidates) if condition <= offer.right)
+        # Predicted identical outcomes cannot be used as a matched pair.
+        partitions.append((left - right, right - left))
+
+    @lru_cache(maxsize=None)
+    def evaluate(remaining, available, balance, steps):
+        size = len(remaining)
+        best = (-int(size == 1), size, 0)
+        choice = None
+        if size <= 1 or not steps:
+            return best, choice
+        for index in available:
+            offer = affordable[index]
+            if offer.cost > balance:
+                continue
+            first, second = (side & remaining for side in partitions[index])
+            if not first or not second or len(first) + len(second) != size:
+                continue
+            later = tuple(item for item in available if item != index)
+            a, _ = evaluate(first, later, balance - offer.cost, steps - 1)
+            b, _ = evaluate(second, later, balance - offer.cost, steps - 1)
+            score = (a[0] + b[0], max(a[1], b[1]), size * offer.cost + a[2] + b[2])
+            if score < best:
+                best, choice = score, index
+        return best, choice
+
+    _, chosen = evaluate(frozenset(range(len(candidates))), tuple(range(len(affordable))), budget, depth)
+    evaluate.cache_clear()
+    return None if chosen is None else affordable[chosen]
+
+
+def relearn_conjunction(history, attempts, scope, withdrawn, *, minimum_pairs, maximum_width,
+                       maximum_predicates, inclusion_minimal=False):
+    """Adopt a unique bounded fit, optionally excluding redundant supersets."""
     if minimum_pairs < 2 or maximum_width < 2 or maximum_predicates < maximum_width:
         raise ValueError("invalid conjunctive repair limits")
     if withdrawn.status != "conflict" or not withdrawn.excluded:
@@ -72,9 +123,12 @@ def relearn_conjunction(history, attempts, scope, withdrawn, *, minimum_pairs, m
     hypotheses = []
     for width in range(1, min(maximum_width, len(candidate_states)) + 1):
         for states in combinations(candidate_states, width):
-            if all(not set(states) <= reading for reading in failures):
-                hypotheses.append(states)
-    hypotheses = tuple(hypotheses)
+            condition = frozenset(states)
+            if inclusion_minimal and any(existing <= condition for _, existing in hypotheses):
+                continue
+            if all(not condition <= reading for reading in failures):
+                hypotheses.append((states, condition))
+    hypotheses = tuple(states for states, _ in hypotheses)
     if len(hypotheses) != 1:
         return Correction("ambiguous" if hypotheses else "conflict", hypotheses,
                           withdrawn.excluded, observations=evidence)

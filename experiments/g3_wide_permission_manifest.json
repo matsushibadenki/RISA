@@ -1,0 +1,45 @@
+{
+  "previous_manifest": "g3_conjunctive_permission_manifest.json",
+  "previous_sha256": "acf601606d7963cb55cc80a201dd49467da471848f7591c262e850c2916c1515",
+  "minimum_pairs": 2,
+  "maximum_predicates": 12,
+  "maximum_width": 4,
+  "inclusion_minimal": true,
+  "recovered_step_energy_min": 5,
+  "initial_pair_unit_cost": 1,
+  "followup_rounds": 4,
+  "followup_budget": 4,
+  "lookahead_depth": 2,
+  "lookahead_max_offers": 8,
+  "guard_count": 4,
+  "menus": {
+    "middle_price": [
+      {"left": [0], "cost": 1}, {"left": [0, 1], "cost": 2},
+      {"left": [1], "cost": 2}, {"left": [3], "cost": 2}
+    ],
+    "low_price": [
+      {"left": [0], "cost": 1}, {"left": [0, 1], "cost": 1},
+      {"left": [1], "cost": 2}, {"left": [3], "cost": 2}
+    ],
+    "high_price": [
+      {"left": [0], "cost": 1}, {"left": [0, 1], "cost": 3},
+      {"left": [1], "cost": 2}, {"left": [3], "cost": 2}
+    ],
+    "correlated": [
+      {"left": [0, 1, 2, 3], "cost": 1}, {"left": [0, 1, 2, 3], "cost": 2},
+      {"left": [0, 1, 2, 3], "cost": 1}, {"left": [0, 1, 2, 3], "cost": 1}
+    ]
+  },
+  "worlds": [
+    {"menu": "middle_price", "width": 3, "background": 0, "seed": 100129, "truth": {"permit": 2, "key": 0}},
+    {"menu": "middle_price", "width": 4, "background": 256, "seed": 100153, "truth": {"permit": 3, "key": 1}},
+    {"menu": "low_price", "width": 3, "background": 0, "seed": 100237, "truth": {"permit": 0, "key": 2}},
+    {"menu": "low_price", "width": 4, "background": 256, "seed": 100403, "truth": {"permit": 3, "key": 1}},
+    {"menu": "high_price", "width": 3, "background": 0, "seed": 100483, "truth": {"permit": 3, "key": 0}},
+    {"menu": "high_price", "width": 4, "background": 256, "seed": 100591, "truth": {"permit": 2, "key": 1}},
+    {"menu": "correlated", "width": 3, "background": 0, "seed": 100649, "truth": {"permit": 1, "key": 3}},
+    {"menu": "correlated", "width": 4, "background": 256, "seed": 100697, "truth": {"permit": 0, "key": 2}}
+  ],
+  "hash_seeds": [0, 42],
+  "protocol": "Two rule families and new seeded worlds. Before acquisition freeze all matched outcomes, query cases, prices and arrival order. First adopt a singleton. A late batch refutes the singleton and every missing mandatory conjunct. Replay the same paid choices as the lookahead arm under a two-predicate cap. All arms use four acquisition checkpoints. Width and unrelated history alternate together, so their timing effects are not isolated."
+}
