@@ -1,0 +1,27 @@
+{
+  "seeds": [19069, 19559, 19777, 20129, 20717, 21143],
+  "families": {
+    "consume": {"energy_minimum": 2, "energy_delta": -1, "consume_token": true},
+    "recharge": {"energy_minimum": 1, "energy_delta": 2, "consume_token": false}
+  },
+  "profiles": {
+    "stable": {"regimes": ["A", "A", "A"], "return_signals": "full", "alias_copies": 0},
+    "return": {"regimes": ["A", "B", "A"], "return_signals": "full", "alias_copies": 0},
+    "aliased": {"regimes": ["A", "B", "A"], "return_signals": "full", "alias_copies": 9},
+    "sparse_noisy": {"regimes": ["A", "B", "A"], "return_signals": "partial", "alias_copies": 0}
+  },
+  "training_repeats": [4, 6, 4, 5, 4, 5],
+  "active_rules": 2,
+  "origins_per_rule": 2,
+  "max_origins": 4,
+  "budgets": [2, 4, 6],
+  "query_repeats": 3,
+  "energy_capacity": 12,
+  "query_controls": ["intact", "missing_token", "missing_connection", "wrong_actor_role", "wrong_target_role", "same_identity", "low_energy", "no_budget"],
+  "partitions": ["training", "ranking", "verification", "measurement"],
+  "acceptance": {
+    "primary_budget": 2,
+    "improve_aliased_positive_answers_over_both_controls": true,
+    "max_false_accepts": 0
+  }
+}
