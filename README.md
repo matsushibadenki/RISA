@@ -125,6 +125,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 | 🟠 [Next] | Compare when to request fresh independent evidence using known source dependencies, the risk of a false accept and the cost of withholding. Include incomplete source metadata and common-mode errors. | 由来の依存関係、誤受理のリスク、保留の費用に応じて新しい独立観測を集める条件を比較します。由来の情報が不完全な場合と共通の誤りも含めます。 | 比较如何根据来源依赖、误接受风险和暂缓代价决定是否获取新的独立观测，纳入来源信息不完整及共同错误。 |
 | 🔴 [Later] | Revisit adaptive prechecks after profiling the learned plans. Check repeated 100k runs before attempting 1M. | 学習した計画で費用を測ってから適応事前検査を再検討します。100万件への拡張前に10万件での安定性を確認します。 | 测量学得计划的开销后再评估自适应预检。扩至百万条前先验证十万条的稳定性。 |
 
+🔴 [Later] Compare transferring validated rules and correcting them locally with learning in the new world from scratch. Include source learning, verification and rollback in the total cost. / 検証済み規則の移植と局所訂正を、移植先で一から学習する方式と比較します。移植元の学習・検証・撤回も総費用に含めます。 / 比较迁移已验证规则并局部更正与在新世界从头学习，将源学习、验证及撤回计入总成本。 [Research plan / 研究計画 / 研究计划](docs/ROADMAP.md#transferring-and-correcting-learned-rules--学習済み規則の移植と訂正--学习规则的迁移与更正)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works
