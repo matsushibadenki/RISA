@@ -1,0 +1,20 @@
+{
+  "confirmation_manifest": "g3_confirmation_policy_manifest.json",
+  "confirmation_sha256": "9fbd8ebfdf2cdd71536bc8a916912de36cdf75bab75f5b75cf72c8fa7fb862c8",
+  "seeds": {
+    "clean": {"required": 103001, "irrelevant": 103003},
+    "wrong": {"required": 103007, "irrelevant": 103013},
+    "missing": {"required": 103019, "irrelevant": 103021},
+    "stale": {"required": 103043, "irrelevant": 103049},
+    "revised": {"required": 103067, "irrelevant": 103069},
+    "shared": {"required": 103079, "irrelevant": 103087},
+    "unavailable": {"required": 103091, "irrelevant": 103099},
+    "common_mode": {"required": 103123, "irrelevant": 103141}
+  },
+  "followup_budget": 4,
+  "request_prices": {"first": 1, "second": 1, "fresh": 2},
+  "checkpoint_order": ["cheap_requests", "passive_delivery", "final"],
+  "required_confirmations": {"single": 1, "independent": 2},
+  "hash_seeds": [0, 42],
+  "protocol": "Two rule families and fresh world seeds. Each request has a pre-fixed packet list, price and availability. Buy cheap pairs until a decision, receive passive revisions, then buy unused affordable pairs until a decision or budget exhaustion. Mask truth and error types from the policies. Missing snapshots, duplicate and stale revisions have no vote. Both arms apply identical version checks. Independent confirmation requires distinct declared origin, actors, targets and episodes. The fresh request costs two units including when no complete reading is delivered. A common-mode control gives two independent-looking origins the same error."
+}
