@@ -127,6 +127,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🟢 [Done] In six receiving worlds, local correction recovered 136/136 valid unseen combinations after a resource change, versus 76/136 for fixed transfer, scratch learning and the factorized table. All four had zero false accepts. With later demonstrations all four reached 136/136, with higher total CPU for transfer. Compact transfer archives preserve exact results and proofs while saving 40–48% of snapshot bytes. / 移植先6 worldでは資源条件の変更後、局所訂正が未知組合せの正例136/136件を解決し、固定移植・一からの学習・因子化表は76/136件でした。全方式で誤受理はゼロでした。実演追加後は全方式136/136件となり、移植の総CPUは上回りました。移植用の保存を絞り、完全結果・根拠を維持して保存量を40〜48%減らしました。 / 在六个接收世界中，资源条件变化后局部更正解出136/136个未见正例，冻结迁移、从头学习和因子表均为76/136。四种方案均无误接受。补充示范后均达到136/136，迁移总CPU更高。精简迁移归档完整保留结果与证据，快照减少40–48%。 [Validated rule transfer / 検証済み規則の移植 / 已验证规则迁移](docs/G4.3-Validated-Rule-Transfer.md)
 
+🔴 [Later] Study which rules to inspect using local supports and counterexamples, paired planner trials, and a fixed temporal reservoir. Evaluate each against simple baselines at matched quality and include the cost of verification. / 局所的な支持・反例、候補を切り替えた探索、固定リザバーを使い、調べるべき規則を選ぶ方法を研究します。同等品質で単純な対照と比較し、検証費用も計上します。 / 研究如何用局部支持与反例、成对规划试验及固定时序储备池选择待检查的规则。在质量相同时与简单基线比较，并计入验证成本。 [Local learning / 局所学習 / 局部学习](docs/ROADMAP.md#local-learning-and-credit-assignment)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works
