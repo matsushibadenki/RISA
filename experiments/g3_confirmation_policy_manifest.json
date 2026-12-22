@@ -1,0 +1,22 @@
+{
+  "probe_manifest": "g3_hidden_prerequisite_probe_manifest.json",
+  "probe_sha256": "7ecdb9719b6ac5f9b5ec78421ad53f19c34e6811d1e94d833461952f79f151da",
+  "worlds": [
+    {"condition": "required", "seed": 102101, "guard_position": 0, "reservation": "distractor"},
+    {"condition": "required", "seed": 102103, "guard_position": 2, "reservation": "suspect"},
+    {"condition": "irrelevant", "seed": 102137, "guard_position": 3, "reservation": "distractor"},
+    {"condition": "irrelevant", "seed": 102149, "guard_position": 1, "reservation": "suspect"},
+    {"condition": "unobservable", "seed": 102181, "guard_position": 0, "reservation": "distractor"},
+    {"condition": "unobservable", "seed": 102191, "guard_position": 2, "reservation": "suspect"}
+  ],
+  "followup_budget": 2,
+  "pair_unit_cost": 1,
+  "authored_rule": {
+    "id": "manual-nominal-v1",
+    "conjuncts": ["permission", "anchor", "configured_guard"],
+    "revision": "fixed",
+    "confirmation": "Withhold the authored rule when an independent confirmation contradicts it or leaves a declared risk unresolved. Its predicates never change."
+  },
+  "hash_seeds": [0, 42],
+  "protocol": "Two rule families. The documented nominal binding and probe catalogue are available to both sources, with no hidden outcome labels. Acquisition, confirmation and final queries have disjoint identities. Each follow-up pair costs one unit. No confirmation uses the budget for correlated readings; reservation buys one predetermined available contrast and one repeat; automatic selection skips discharged or unavailable contrasts and may stop early. Unobservable worlds need the suspect physically but mask it from both confirmation and query inputs. The authored rule is a fixed manually specified template, not a learned or oracle rule."
+}

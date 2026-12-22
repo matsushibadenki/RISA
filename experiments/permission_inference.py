@@ -34,14 +34,12 @@ class MatchedAttempts:
     success_variables: dict[str, float]
     blocked_variables: dict[str, float]
 
-    def comparable(self) -> bool:
+    def comparable_inputs(self) -> bool:
         first, second = self.success, self.blocked
         return (
             first.id != second.id and first.episode_id == second.episode_id
             and first.episode_id != "__default__"
             and eligible(first) and eligible(second)
-            and first.transition_succeeded and not second.transition_succeeded
-            and bool(first.observed_effects) and not second.observed_effects
             and first.before_state_observed and second.before_state_observed
             and first.action == second.action and first.actor == second.actor and first.target == second.target
             and labels(first.actor_roles) == labels(second.actor_roles)
@@ -51,6 +49,11 @@ class MatchedAttempts:
             and all(self.success_variables.get(name, float("-inf")) >= bound
                     for name, bound in first.numeric_preconditions.items())
         )
+
+    def comparable(self) -> bool:
+        return (self.comparable_inputs() and self.success.transition_succeeded
+                and not self.blocked.transition_succeeded
+                and bool(self.success.observed_effects) and not self.blocked.observed_effects)
 
 
 @dataclass(frozen=True)

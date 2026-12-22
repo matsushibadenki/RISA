@@ -79,7 +79,7 @@ def make_panel(manifest, contracts, viable_variants, world, partition):
     return panel
 
 
-def measure(model, contracts, actions, panel, *, enabled, _view_keys=None):
+def measure(model, contracts, actions, panel, *, enabled, _view_keys=None, audit_cases=None):
     work = Counter()
     solved = false_accepts = invalid_plans = budget_returns = macro_solutions = 0
     correctness, results, false_flags = [], [], []
@@ -101,7 +101,8 @@ def measure(model, contracts, actions, panel, *, enabled, _view_keys=None):
                 readings[_view_keys[index]] = result, diagnostics
         work.update(diagnostics)
         accepted = bool(result.primitive_ids)
-        valid, macro = check_result(model, contract, actions, case, result)
+        audit_case = case if audit_cases is None else audit_cases.get(case.id, case)
+        valid, macro = check_result(model, contract, actions, audit_case, result)
         if accepted and case.control == "valid" and valid:
             # The independent replay verifies state/energy and path. Check the
             # actual witness at every step against this variant's full signature.
