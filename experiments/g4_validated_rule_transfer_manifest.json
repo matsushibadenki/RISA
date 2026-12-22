@@ -1,0 +1,23 @@
+{
+  "donors": [
+    {"id": 21737, "minima": [3, 4], "recipients": [30869, 30971]},
+    {"id": 22283, "minima": [4, 2], "recipients": [31379, 31847]},
+    {"id": 22853, "minima": [2, 5], "recipients": [32213, 32653]}
+  ],
+  "donor_repeats": 4,
+  "recipient_warmup_repeats": 3,
+  "recipient_late_repeats": 3,
+  "energy_capacity": 10,
+  "energy_delta": -1,
+  "minimum_increase": 2,
+  "edit_step": 0,
+  "max_steps": 1,
+  "query_energies": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "query_conditions": ["intact", "no_token", "no_connection", "wrong_actor_role", "wrong_target_role", "same_identity", "empty_budget"],
+  "phases": ["aligned", "corrected", "late_demonstrations"],
+  "acceptance": {
+    "max_false_accepts": 0,
+    "minimum_corrected_gain_over_fixed": 1,
+    "require_complete_equalities": true
+  }
+}
