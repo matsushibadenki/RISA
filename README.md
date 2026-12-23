@@ -44,9 +44,9 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 ### Research status / 研究の現在地 / 研究现状
 
-- **English.** G3.2 found no drift recovery or retention advantage over context-subset tables. The first priority is a G3.4 comparison of learned candidates against concrete and dependency-preserving transition tables. It measures observations, durable storage and total compute at matched held-out quality. [G3.2 result](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.4 evaluation plan](docs/G3.4-Candidate-Value-Protocol.md)
-- **日本語。** G3.2では、変化後の回復と知識保持で文脈別の遷移表を上回れませんでした。最優先はG3.4で学習した候補を具体遷移表と依存を保つ因子化表に比べ、未知課題で品質を揃えたときの観測数・保存量・総計算費用を測ることです。 [G3.2の結果](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.4の評価計画](docs/G3.4-Candidate-Value-Protocol.md)
-- **简体中文。** G3.2在变化后的恢复与保持方面未超过情境子集转移表。当前最优先的是在G3.4对比学得候选、具体转移表与保留依赖的因子表，衡量留出任务质量相同时的观测量、持久存储和总计算成本。 [G3.2结果](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.4评估计划](docs/G3.4-Candidate-Value-Protocol.md)
+- **English.** G3.4 compared four arms in 12 independent worlds. Candidates and the dependency-preserving incremental table each solved 192/192 novel positives at the final checkpoint. RISA without candidates solved 48/192. All had zero false accepts. Candidates improved search and cost more overall than the table, leaving the registered cost gate unmet. [Independent comparison](docs/G3.4-Candidate-Value-Results.md)
+- **日本語。** G3.4で独立12 worldの4方式を比較しました。最終時点で候補ありと依存を保つ差分因子化表は各192/192件、候補なしは48/192件の未知正例を解きました。全方式の誤受理はゼロでした。候補は検索を短縮しましたが、総費用は表を上回り、事前の費用基準は未達でした。 [独立比較](docs/G3.4-Candidate-Value-Results.md)
+- **简体中文。** G3.4在12个独立世界对比四种方案。最终阶段，开启候选及保留依赖的增量因子表均解出192/192个未见正例，关闭候选解出48/192。各方案均无误接受。候选降低搜索开销，总成本高于因子表，未通过预注册成本门槛。 [独立对照](docs/G3.4-Candidate-Value-Results.md)
 
 <a id="g33-capacity"></a>
 
@@ -237,7 +237,8 @@ State files use compact JSON by default. The schema and values are unchanged; Py
 - 🟢 [Done] G3.4 [Independent growth curves / 独立worldの成長曲線 / 独立世界增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md) · [Balanced transfer / 均等提示の転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
 - 🟢 [Done] G3.4 [Discover longer plans from training episodes / 訓練エピソードから長い計画を発見 / 从训练片段发现长计划](docs/G3.4-Discovered-Plans-2026-12-12.md)
 - 🟢 [Done] G3.4 [Competing signatures and adoption cost / 競合署名と採用費用 / 竞争签名与采纳成本](docs/G3.4-Competing-Signatures-2026-12-12.md)
-- 🟠 [Next] G3.4 [Evaluate candidate value at matched quality / 同等品質で候補構造の効果を判定 / 评估同等质量下的候选收益](docs/G3.4-Candidate-Value-Protocol.md)
+- 🟢 [Done] G3.4 [Independent candidate comparison / 候補構造の独立比較 / 候选结构独立对照](docs/G3.4-Candidate-Value-Results.md)
+- 🟠 [Next] G3.4 [Audit verification and shared evidence costs / 採用検証と根拠共有の費用 / 核查采纳验证与证据共享成本](docs/ROADMAP.md)
 - 🔴 [Later] G4: test second-generation concepts, self-formed hierarchy and transfer to a new small world using lineage-disjoint held-out evidence.
 
 The long-term test is whether more experience produces more reusable structure, lower marginal storage and search cost, and higher success on unseen problems **at the same time**. If structure counts and costs grow roughly with the event log while only accuracy improves, the condensation hypothesis needs revision. The [roadmap](docs/ROADMAP.md) defines the evidence gates and later research options.
