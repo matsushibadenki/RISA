@@ -44,11 +44,19 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 ### Research status / 研究の現在地 / 研究现状
 
-- **English** · G3.2 found no drift recovery or retention advantage over strong context-subset tables. G3.3 completed the 100,000-event run within the time cap in the optimized diagnostic, with some subsequent runs exceeding the cap. G3.4 tests transfer to unfamiliar combinations and the costs of maintaining the grounding index.
-- **日本語** · G3.2では、変化後の回復と知識保持で強い文脈別の遷移表を上回れませんでした。G3.3の最適化後の診断では10万イベントを制限時間内に処理しましたが、後続の計測では時間超過もありました。G3.4では未知の組み合わせへの転移と、接地インデックスの維持費用を評価しています。
-- **简体中文** · G3.2在分布变化后的恢复与保持方面未超过表现较强的上下文子集转移表。G3.3优化后的诊断在时限内完成了10万事件处理，后续部分运行超时。G3.4评估对陌生组合的迁移能力及接地索引的维护成本。
+- **English.** G3.2 found no drift recovery or retention advantage over context-subset tables. The first priority is a G3.4 comparison of learned candidates against concrete and dependency-preserving transition tables. It measures observations, durable storage and total compute at matched held-out quality. [G3.2 result](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.4 evaluation plan](docs/G3.4-Candidate-Value-Protocol.md)
+- **日本語。** G3.2では、変化後の回復と知識保持で文脈別の遷移表を上回れませんでした。最優先はG3.4で学習した候補を具体遷移表と依存を保つ因子化表に比べ、未知課題で品質を揃えたときの観測数・保存量・総計算費用を測ることです。 [G3.2の結果](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.4の評価計画](docs/G3.4-Candidate-Value-Protocol.md)
+- **简体中文。** G3.2在变化后的恢复与保持方面未超过情境子集转移表。当前最优先的是在G3.4对比学得候选、具体转移表与保留依赖的因子表，衡量留出任务质量相同时的观测量、持久存储和总计算成本。 [G3.2结果](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.4评估计划](docs/G3.4-Candidate-Value-Protocol.md)
 
-[G3.2](docs/G3.2-Scope-Expiry-Audit-2026-10-05.md) · [G3.3](docs/Scale-Stability-2026-10-09.md) · [G3.4 roadmap / ロードマップ / 路线图](docs/ROADMAP.md)
+<a id="g33-capacity"></a>
+
+#### G3.3 capacity at 100,000 Events / G3.3の10万Event処理 / G3.3十万Event处理
+
+- **English.** The capacity workload runs graph construction, learning and candidate discovery, followed by planning, saving and cold restore. It completed in 40.314 s under the 45 s cap in one optimized run. A later series timed out in all three attempts. After the Event export change, three trials completed in 29.519–30.103 s with 36/36 correct predictions and exact reload. The bounded-vocabulary workload produced zero learned candidates. Stability across a wider range of loads remains open.
+- **日本語。** 容量測定はグラフ構築・学習・候補発見から計画・保存・冷復元までを通します。最適化後の単発では45秒上限に対して40.314秒で完了し、別の反復では3回とも時間超過でした。Eventの書き出し変更後の3回は29.519〜30.103秒で完了し、合計36/36件の正答と復元一致を確認しました。語彙を限定した負荷で学習候補は0件でした。幅広い負荷での安定性は引き続き確認します。
+- **简体中文。** 容量测试覆盖图构建、学习与候选发现，以及规划、保存和冷恢复。优化后一次运行在45秒上限内以40.314秒完成。后续另一组三次均超时。修改Event导出后，三次运行均在29.519–30.103秒完成，共36/36个正确预测且恢复一致。固定词表负载产生的已学候选为零，更广负载下的稳定性仍待核验。
+
+[Completed optimized run / 最適化後の完了結果 / 优化后完成记录](docs/G3.3-Incremental-Scale-Evaluation-2026-10-07.md) · [Timeouts / 時間超過 / 超时记录](docs/Scale-Stability-2026-10-09.md) · [Post-export repetitions / 書き出し変更後の反復 / 修改导出后的复测](docs/Post-Export-Stability-2026-10-09.md)
 
 ### Project assessment / 現状の総評 / 项目总评
 
@@ -224,13 +232,12 @@ State files use compact JSON by default. The schema and values are unchanged; Py
 - 🟢 [Done] G3.2 groundwork: mechanism switches, drift metrics, online runner, probe-backed candidate adoption, and separate pilots that exercise split and merge/dormancy switches. The combined drift fixture still lacks these opportunities.
 - 🟢 [Done] G3.2: closed the drift-development cycle as a documented negative result; the independent final set remains unused.
 - 🟢 [Done] G3.3 profiling runner: real training stages, bounded subprocesses, planning, compaction and save/load checks; chronological change detection now avoids full-history sorting. [Protocol](docs/G3.3-End-to-End-Protocol.md).
-- 🟢 [Done] G3.3 initial capacity diagnostic: 1k completes with 12/12 correct predictions and exact reload results; 10k/100k exceed the fixed budget at a 4k completed checkpoint. [Report](docs/G3.3-End-to-End-Evaluation-2026-10-07.md).
-- 🟢 [Done] G3.3 single run completed 1k/10k/100k under the unchanged 45-second cap, in 0.274/2.781/40.314 seconds. All scales had 12/12 correct predictions and exact compaction/reload results; 18 persisted checkpoints match frozen Git functions. [Report](docs/G3.3-Incremental-Scale-Evaluation-2026-10-07.md). [Later runs exceeded the cap.](docs/Scale-Stability-2026-10-09.md)
-- 🔴 [Later] 1M capacity: review the 2.045GiB peak RSS at 100k and persistence costs first.
+- 🟢 [Done] G3.3 [Capacity evidence / 容量の測定結果 / 容量证据](#g33-capacity)
+- 🔴 [Later] Check stability under varied loads and review persistence costs before 1M. / 負荷を変えた安定性と保存復元費用を確認してから100万件を検討します。 / 在扩大到百万条前，核验不同负载下的稳定性及持久化成本。
 - 🟢 [Done] G3.4 [Independent growth curves / 独立worldの成長曲線 / 独立世界增长曲线](docs/G3.4-Independent-Growth-2026-12-05.md) · [Balanced transfer / 均等提示の転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md)
 - 🟢 [Done] G3.4 [Discover longer plans from training episodes / 訓練エピソードから長い計画を発見 / 从训练片段发现长计划](docs/G3.4-Discovered-Plans-2026-12-12.md)
 - 🟢 [Done] G3.4 [Competing signatures and adoption cost / 競合署名と採用費用 / 竞争签名与采纳成本](docs/G3.4-Competing-Signatures-2026-12-12.md)
-- 🟠 [Next] G3.4 [Measure the break-even point for learned plans / 学習した計画の費用回収点 / 测量学得计划的盈亏平衡点](docs/ROADMAP.md)
+- 🟠 [Next] G3.4 [Evaluate candidate value at matched quality / 同等品質で候補構造の効果を判定 / 评估同等质量下的候选收益](docs/G3.4-Candidate-Value-Protocol.md)
 - 🔴 [Later] G4: test second-generation concepts, self-formed hierarchy and transfer to a new small world using lineage-disjoint held-out evidence.
 
 The long-term test is whether more experience produces more reusable structure, lower marginal storage and search cost, and higher success on unseen problems **at the same time**. If structure counts and costs grow roughly with the event log while only accuracy improves, the condensation hypothesis needs revision. The [roadmap](docs/ROADMAP.md) defines the evidence gates and later research options.
@@ -260,12 +267,6 @@ English: Training history selection now avoids unused sorting/grouping; the repo
 
 简体中文: 学习历史选择减少无用排序与分组；报告记录收益及单episode开销。
 
-全経路の反復測定では10万Eventが45秒制限を超えました。安定性は未達です。[測定報告](docs/Scale-Stability-2026-10-09.md)。
-
-English: Repeated full-path 100k runs exceed the 45s budget; stability remains unfinished. The report retains every outcome and a separate CPU diagnostic.
-
-简体中文: 重复完整流程时10万Event超过45秒预算，稳定性尚未完成。报告保留所有结果及单独的CPU诊断。
-
 入力検証の履歴コピー・集計を削減しました。[評価報告](docs/Input-Validation-Optimization-2026-10-09.md)には互換性検証、小規模の負荷増、全経路timeoutも記録しています。
 
 English: Input validation reduces history copying/grouping; the report records compatibility, small-case overhead and the remaining full-path timeout.
@@ -277,12 +278,6 @@ English: Input validation reduces history copying/grouping; the report records c
 English: Flat Event export uses lightweight copying; the report covers saving performance, exact compatibility and the single full-path result.
 
 简体中文: 普通Event保存使用轻量复制；报告记录保存性能、完整兼容性及单次完整流程结果。
-
-Event保存変更後の全経路3回は、10万Eventを最大30.1秒で完了しました。[再現確認](docs/Post-Export-Stability-2026-10-09.md)。
-
-English: All three post-export full-path checks complete 100k within 30.1 seconds; longer tails and held-out quality remain unfinished.
-
-简体中文: Event保存修改后三次完整流程的10万Event均在30.1秒以内完成；长期尾延迟及留出质量仍未完成。
 
 G3.4の成長・未知entity転移pilotを追加しました。精度は飽和し保存量の増分はほぼ線形でした。[評価報告](docs/G3.4-Growth-Pilot-2026-10-09.md)。
 

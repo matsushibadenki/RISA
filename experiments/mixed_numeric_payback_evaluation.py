@@ -16,6 +16,7 @@ from experiments.factorized_table import IncrementalFactorizedTable, add_factori
 from experiments.independent_growth_evaluation import factorized_table
 from experiments.numeric_candidate_links_evaluation import MANIFEST as TEMPLATES, contract_for_condition
 from experiments.plan_payback_evaluation import comparable_payload, panel
+from experiments.snapshot_storage import compact_snapshot_breakdown
 from risa.core.models import Event
 from risa.core.state import RisaState
 from risa.engine.candidate_discovery import candidate_evaluation_view
@@ -225,6 +226,11 @@ def run_arm(protocol, base, world, seed, contracts, actions, updates, batches, m
                 events=len(learner.events_by_id), setup_cpu=setup_cpu, training_cpu=training_cpu,
                 table_cpu=table_cpu, validation_cpu=validation_cpu, validation=adopted, retained=retention,
                 expected=expected, saved_bytes=len(saved), snapshot=sha256(saved).hexdigest(),
+                snapshot_breakdown=compact_snapshot_breakdown(saved),
+                backup_bytes={
+                    name: backup.stat().st_size if (backup := path.directory / "state.json.bak").exists() else 0
+                    for name, path in paths.items()
+                },
                 persistence_work={name: path.counters() for name, path in paths.items()},
                 phase_cpu={name: {key: v["cpu"] for key, v in path.profile.items()} for name, path in paths.items()},
                 timings=timings,

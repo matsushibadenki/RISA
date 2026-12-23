@@ -1,6 +1,6 @@
 # RISA Roadmap / RISA ロードマップ / RISA 路线图
 
-Updated: 2026-12-15. [Design assessment / 設計評価 / 设计评估](RISA-Structural-AI-Assessment-2026-09-05.md)
+Updated: 2026-12-23. [Design assessment / 設計評価 / 设计评估](RISA-Structural-AI-Assessment-2026-09-05.md)
 
 ## Authority and objective / 位置付けと目的 / 定位与目标
 
@@ -31,6 +31,14 @@ Freeze metrics and thresholds before evaluation and keep them fixed.
 评估前固定指标与阈值，不根据结果放宽通过条件。
 
 ## Latest implementation priority / 最新の実装優先順 / 最新实施优先级
+
+### G3.4 — Candidate value at matched quality / 同等品質での候補構造の効果 / 同等质量下的候选结构收益
+
+🟠 [Next] Run the independent comparison first. Give the exact transition table, dependency-preserving incremental table and RISA with and without candidates the same observation stream, planner and budget. Freeze the quality and savings criteria before using final data. Measure experience to target quality, durable storage and total compute within each task family. / 独立した比較を最優先にします。具体遷移表、依存を保持する差分因子化表、候補あり・なしRISAに同じ観測列・planner・予算を与えます。最終データを使う前に品質と削減幅の基準を固定し、課題族ごとに目標品質までの経験量・保存量・総計算費用を測ります。 / 优先开展独立对照。具体转移表、保留依赖的增量因子表及开关候选的RISA共用观测序列、规划器和预算。使用最终数据前固定质量及节省门槛，按任务族测量达到目标质量所需的经验、持久存储与总计算成本。 [Protocol / 評価計画 / 评估协议](G3.4-Candidate-Value-Protocol.md)
+
+🟢 [Done] Add byte accounting to the numeric-plan versus incremental-table runner. On six existing worlds, retained evidence references explain about 70% of the 840,852-byte gap between final primary snapshots. Both arms' complete results, snapshot digests and storage totals agree across the two hash orders. / 数値候補と差分表のランナーに保存バイト内訳を追加しました。既存6 worldの最終保存の差840,852 Bの約70%が根拠参照の差でした。2通りのハッシュ順序で各方式の完全結果・保存ハッシュ・容量内訳は一致しました。 / 为数值候选对增量因子表的工具增加快照字节明细。现有六个世界的最终主快照相差840,852字节，其中约70%来自证据引用。两种哈希顺序下各方案的完整结果、快照摘要和存储明细一致。 [Storage audit / 容量監査 / 存储审计](G3.4-Incremental-Table-Payback-2026-12-15.md#snapshot-storage-audit)
+
+🔴 [Later] Tune exact index paths when their measured costs dominate. On a fixed learned model, compare full scan, deferred rebuild and incremental updates across query/update ratios and save intervals. Include rebuild and cold-start costs, memory and full result/evidence parity. / 実測で索引費用が支配的な場合に最適化します。同じ学習状態で検索・更新の比率と保存間隔を変え、全走査・遅延再構築・差分更新を比較します。構築と冷復元、保持メモリを計上し、完全結果と根拠を照合します。 / 在索引开销占主导时再优化。固定学习状态，改变查询与更新比率及保存间隔，对比全扫描、延迟重建和增量更新，计入重建、冷启动与内存，并核对完整结果与证据。
 
 ### G3.4 — Discovering longer plans / 長い計画の発見 / 发现长计划
 
@@ -410,6 +418,7 @@ English: Carry forward three ideas: one semantic operation with batch/online/chu
 - 🔴 [Later] G4.1 二世代候補を既存構造から発見し、祖先証拠と重ならない独立held-outで追加利得を示す / Discover second-generation candidates from learned structures and demonstrate gain on independent held-out episodes disjoint from ancestral evidence / 从已学习结构发现第二代候选，并在与祖先证据不重叠的独立留出回合中证明增益
 - 🔴 [Later] G4.2 Event→Primitive→Schema→Macro→抽象relationの3～4段階が人手ラベルなしで形成されるか検証 / Test whether three to four levels of Event-to-Primitive-to-Schema-to-Macro-to-abstract-relation hierarchy arise without supplied labels / 检验Event到原语、Schema、宏及抽象关系的三至四层层级能否在无人为标签下形成
 - 🔴 [Later] G4.3 系譜証拠と分離した新しい小世界へ構造を転移し、モデル品質とplanner品質を四条件で分離 / Transfer structure to a new small world with disjoint lineage evidence and separate model from planner quality in four cells / 将结构迁移到谱系证据互不重叠的新小世界，并以四条件区分模型与规划器质量
+- 🔴 [Later] **Structured simulator transfer / 構造化Eventでの小世界転移 / 结构化Event小世界迁移.** After the G3.4 gate, generate observations from compact movement, gravity and collision simulators. Keep the simulator rules private to the evaluator. Separate pure relabeling from unseen object types, initial states and combinations of interventions. Test counterfactual predictions and missing or corrected intermediate observations with the same planner. Compare scratch, the dependency-preserving table and transferred structures with source learning charged. / G3.4通過後、移動・重力・衝突の小さなシミュレータから構造化観測を生成します。真の規則は評価器だけに渡し、ID置換と未見の物体型・初期状態・介入の組合せを分けます。同じplannerで反事実予測と途中観測の欠落・訂正を評価し、一からの学習・依存を保つ表・構造移植を、移植元学習込みで比較します。 / 通过G3.4后，用小型移动、重力与碰撞模拟器生成结构化观测。真规则仅供评估器使用，分别测试重命名以及未见物体类型、初态和干预组合。用同一规划器评估反事实预测与中间观测缺失或更正，比较从头学习、依赖因子表及计入源学习的结构迁移。
 
 日本語: 「経験から再利用可能構造が自己凝縮する」を中心仮説とし、保存量・探索量・未知問題成功率を同時に問う。独立held-outの改善がなければ二世代発見を知能増幅と呼ばない。自然言語・画像等の知覚adapterはG4の証拠を確認してから接続する。
 
@@ -468,7 +477,8 @@ Freeze independent worlds, observation schedules and evaluation budgets before r
 
 - 🔴 [Later] 狭い業務手順・資源管理の外部ログでshadow評価 / Shadow evaluation on bounded workflow/resource logs / 在有限流程与资源日志上影子评估
 - 🔴 [Later] Threat-Aware Ordering Repair。G1で探索失敗が主要因の場合に前倒し再判断 / Ordering repair, reconsider earlier only if G1 isolates search as the bottleneck / 若G1确认搜索为瓶颈再考虑提前顺序修复
-- 🔴 [Later] Canopy、階層credit、SNN、スペクトル診断 / Canopy, hierarchical credit, SNN, spectral probes / Canopy、层级信用、SNN与谱诊断
+- 🔴 [Later] Canopy、階層credit、スペクトル診断 / Canopy, hierarchical credit, spectral probes / Canopy、层级信用与谱诊断
+- 🔴 [Later] **SNN proposal timing / SNNによる候補生成のきっかけ / SNN候选触发.** After G3.4 establishes candidate benefit, compare novelty and repetition cues from an SNN with fixed windows and frequency heuristics at the same observation and validation budget. Hold the Event learner, verification and planner fixed. Measure labels to target quality, false triggers and end-to-end cost, and retain the strong factorized benchmark. / G3.4で候補の効果を確認した後、SNNの新奇性・反復の信号を固定窓・頻度則と同じ観測・検証予算で比較します。Event学習器・採用検証・plannerを揃え、目標品質までのラベル数、誤起動、総費用を測り、強い因子化表との対照も維持します。 / G3.4确认候选收益后，将SNN的新奇及重复信号与固定窗口和频率规则在相同观测与验证预算下比较。固定Event学习器、采纳验证及规划器，测量达到目标质量的标签数、误触发及总成本，并保留强因子表对照。
 - 🔴 [Later] Neural adapter、多言語知覚、multimodal、SARA接続 / Neural adapters, multilingual perception, multimodal and SARA integration / 神经适配器、多语言感知、多模态与SARA集成
 - 🔴 [Later] SARA双方向接続の独立評価: 反復パターン→出典付きEvent候補→RISA構造と、検証済み構造→任意のrouting priorを別々にablationし、単体・上りのみ・下りのみ・双方向を同じ予算で比較する。時間スケール分担は測定する / Independently test a SARA bridge: repeated patterns to provenance-bearing Event candidates to RISA structure, and validated structure back as an optional routing prior. Ablate each direction and compare standalone, one-way and two-way systems under matched budgets; measure rather than assume timescale boundaries / 独立评估SARA双向接口：重复模式经带来源的Event候选进入RISA结构，已验证结构作为可选路由先验返回；分别消融两个方向，在相同预算下比较单体、单向与双向系统，并测量而非预设时间尺度边界
 - 🔴 [Later] 微分可能論理ゲート: soft候補発見、hard gate離散化、時間・関係macroのBoolean/LUT compile / Differentiable logic gates for soft candidate discovery, hard-gate discretization and Boolean/LUT compilation of temporal and relational macros / 可微逻辑门：soft候选发现、hard gate离散化，以及时间与关系宏的Boolean/LUT编译
