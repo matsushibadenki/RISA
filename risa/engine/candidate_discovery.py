@@ -34,6 +34,10 @@ def discover_unnamed_candidates(
     readouts: dict[int, RestoreReadout] | None = None,
 ) -> dict[str, UnnamedConceptCandidate]:
     """Propose cross-target schemas from primary Event evidence only."""
+    if not state.enable_candidate_discovery:
+        state.unnamed_concept_candidates.clear()
+        state.candidate_inference_index.clear()
+        return state.unnamed_concept_candidates
     previous_candidates = state.unnamed_concept_candidates
     groups: dict[tuple[str, str, tuple[str, ...]], list[Event]] = defaultdict(list)
     all_by_action_role: dict[tuple[str, str], list[Event]] = defaultdict(list)

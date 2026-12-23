@@ -1,0 +1,38 @@
+{
+  "families": {
+    "resource_chain": {
+      "development_seeds": [31037, 31147],
+      "final_seeds": [33161, 33287, 33403, 33547, 33623, 33751],
+      "steps": 4
+    },
+    "relational_join": {
+      "development_seeds": [31231, 31357],
+      "final_seeds": [34019, 34123, 34231, 34327, 34439, 34583],
+      "steps": 5
+    }
+  },
+  "variants": 4,
+  "epochs": ["fragments_only", "complete_links", "advanced_support"],
+  "advanced_repetitions": 3,
+  "max_energy": 24,
+  "valid_energy": 8,
+  "resource_initial_offsets": [-1, 0, 1],
+  "charge_amounts": [3, 4, 5],
+  "join_orders": ["align_first", "authorize_first"],
+  "controls": ["lost_state", "energy", "role", "target_role", "identity", "budget", "signature_conflict", "context_swap"],
+  "validation_positive_repeats": 8,
+  "measurement_positive_repeats": 4,
+  "query_rounds_per_epoch": 16,
+  "cold_queries": 8,
+  "adoption": {"candidates_per_world": 4, "minimum_gain": 0.05, "bootstrap_samples": 1000},
+  "gate": {
+    "primary": "cumulative_cpu_at_final_epoch",
+    "minimum_saving": 0.10,
+    "minimum_positive_success": 0.90,
+    "noninferiority_margin": 0.02,
+    "bootstrap_samples": 4000,
+    "bootstrap_seed": 81727,
+    "max_joint_false_accepts": 0,
+    "runtime_hash_seeds": [0, 42]
+  }
+}

@@ -59,10 +59,13 @@ class RisaState:
     unnamed_concept_candidates: dict[str, UnnamedConceptCandidate] = field(default_factory=dict)
 
     primitive_validation_observations: dict[str, dict] = field(default_factory=dict)
+    enable_candidate_discovery: bool = True
     enable_long_candidate_discovery: bool = False
     enable_numeric_candidate_links: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.enable_candidate_discovery) is not bool:
+            raise ValueError("enable_candidate_discovery must be boolean")
         if type(self.enable_long_candidate_discovery) is not bool:
             raise ValueError("enable_long_candidate_discovery must be boolean")
         if type(self.enable_numeric_candidate_links) is not bool:
@@ -76,6 +79,7 @@ class RisaState:
         return {
             "schema_version": CURRENT_SCHEMA_VERSION,
             "target_role_readout_hops": self.target_role_readout_hops,
+            **({"enable_candidate_discovery": False} if not self.enable_candidate_discovery else {}),
             **({"enable_long_candidate_discovery": True}
                if self.enable_long_candidate_discovery else {}),
             **({"enable_numeric_candidate_links": True}
@@ -148,6 +152,7 @@ class RisaState:
         state = cls(schema_version=CURRENT_SCHEMA_VERSION,
                     target_role_readout_hops=data.get("target_role_readout_hops", 1),
                     context_conditioned_role_refinement=data.get("context_conditioned_role_refinement", False),
+                    enable_candidate_discovery=data.get("enable_candidate_discovery", True),
                     enable_long_candidate_discovery=data.get("enable_long_candidate_discovery", False),
                     enable_numeric_candidate_links=data.get("enable_numeric_candidate_links", False))
         state.graph = GraphStore.from_dict(data.get("graph", {}))
@@ -288,7 +293,7 @@ class RisaState:
             key: UnnamedConceptCandidate(**candidate)
             for key, candidate in data.get("derived_candidates", {}).items()
         }
-        state.unnamed_concept_candidates = legacy_candidates
+        state.unnamed_concept_candidates = legacy_candidates if state.enable_candidate_discovery else {}
         state.compacted_role_readouts = dict(data.get("compacted_role_readouts", {}))
         from risa.engine.evidence import index_event_evidence
 
@@ -314,7 +319,7 @@ class RisaState:
                 rebuild_prediction_indexes(state)
             else:
                 rebuild_prediction_indexes(state, ordered_events=ordered_events, readouts=readouts)
-            if isinstance(candidate_evaluations, dict):
+            if state.enable_candidate_discovery and isinstance(candidate_evaluations, dict):
                 from risa.engine.candidate_discovery import (
                     _candidate_lineage_fingerprint,
                     discover_unnamed_candidates,
