@@ -54,6 +54,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🔴 [Later] Compare keeping all evidence resident with loading versioned evidence on demand while retaining learned rules. Measure behavior with missing and stale evidence and charge archive, retrieval and verification costs. / 学習規則を保持したまま、全根拠の常駐と版付き根拠の必要時取得を比較します。根拠欠落や旧版での判断を測り、アーカイブ・取得・検証の費用を計上します。 / 保留学得规则，对比证据全部常驻与带版本的按需读取。评估证据缺失及陈旧时的判断，并计入归档、检索及验证成本。 [Research design / 研究計画 / 研究设计](docs/ROADMAP.md#on-demand-evidence)
 
+🔴 [Later] Test whether reducing case-specific detail before or after learning affects transfer, and whether versioned summaries help reconstruct long Event histories within a fixed read budget. / 学習前と学習後に個別事例への依存を減らす場合の転移を比較し、限られた読出し予算で版付き要約が長いEvent履歴の再構成に役立つかを調べます。 / 对比学习前后减少个案依赖对迁移的影响，检验带版本摘要能否在固定读取预算下帮助重建长Event历史。 [Selective retention / 選択的保持 / 选择性保留](docs/ROADMAP.md#selective-retention-after-learning)
+
 <a id="g33-capacity"></a>
 
 #### G3.3 capacity at 100,000 Events / G3.3の10万Event処理 / G3.3十万Event处理
