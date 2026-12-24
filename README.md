@@ -52,6 +52,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🔴 [Later] In G4, vary layout, initial and boundary conditions, and transition mechanism separately. / G4では配置・初期と境界条件・遷移規則を別々に変えて転移を測ります。 / G4分别改变布局、初始与边界条件以及转移机制来评估迁移。 [Transfer design / 転移の評価設計 / 迁移评估设计](docs/ROADMAP.md#transfer-across-conditions-and-mechanisms)
 
+🔴 [Later] Compare keeping all evidence resident with loading versioned evidence on demand while retaining learned rules. Measure behavior with missing and stale evidence and charge archive, retrieval and verification costs. / 学習規則を保持したまま、全根拠の常駐と版付き根拠の必要時取得を比較します。根拠欠落や旧版での判断を測り、アーカイブ・取得・検証の費用を計上します。 / 保留学得规则，对比证据全部常驻与带版本的按需读取。评估证据缺失及陈旧时的判断，并计入归档、检索及验证成本。 [Research design / 研究計画 / 研究设计](docs/ROADMAP.md#on-demand-evidence)
+
 <a id="g33-capacity"></a>
 
 #### G3.3 capacity at 100,000 Events / G3.3の10万Event処理 / G3.3十万Event处理
