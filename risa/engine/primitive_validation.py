@@ -74,11 +74,21 @@ def validate_primitive_observations(state, primitive_id: str,
     from risa.engine.learner import refresh_primitive_adoption
 
     primitive = state.structural_primitives[primitive_id]
-    if primitive.superseded_by or len(primitive.evidence_event_ids) < 2:
+    pins = primitive_observation_pins(state, primitive, references)
+    if pins is None:
         return False
+    primitive.validation_observation_revisions = pins
+    refresh_primitive_adoption(primitive)
+    return True
+
+
+def primitive_observation_pins(state, primitive, references: Iterable[tuple[str, str, int]]) -> dict[str, int] | None:
+    """Return the proof of a complete independent panel without changing the learner."""
+    if primitive.superseded_by or len(primitive.evidence_event_ids) < 2:
+        return None
     supports = [state.events_by_id.get(event_id) for event_id in primitive.evidence_event_ids]
     if any(event is None for event in supports):
-        return False
+        return None
     training_sources = {event.source for event in supports}
     pins = {}
     outcomes = set()
@@ -87,21 +97,17 @@ def validate_primitive_observations(state, primitive_id: str,
         record = state.primitive_validation_observations.get(key)
         if (source in training_sources or type(revision) is not int
                 or record is None or record["revision"] != revision):
-            return False
+            return None
         payload = dict(record["case"])
         expected = payload["expected"]
         payload["expected"] = TransitionApplication(**expected) if expected is not None else None
         case = PrimitiveValidationCase(**payload)
         if (f'process:{normalize_label(case.action)}' not in primitive.input_conditions
                 or not verify_primitive_transition(state, primitive, case)):
-            return False
+            return None
         pins[key] = revision
         outcomes.add(expected is not None)
-    if outcomes != {False, True}:
-        return False
-    primitive.validation_observation_revisions = pins
-    refresh_primitive_adoption(primitive)
-    return True
+    return pins if outcomes == {False, True} else None
 
 
 def invalidate_stale_primitive_validations(state) -> None:

@@ -1,0 +1,17 @@
+{
+  "seeds": [40289, 40627, 41117],
+  "scope_counts": [8, 32],
+  "changes": ["boundary", "mechanism"],
+  "delivery": {
+    "notified": {"notice_tick": 1, "ambiguous_tick": 2, "counterexample_tick": 3, "confirmation_tick": 4},
+    "silent": {"notice_tick": null, "ambiguous_tick": null, "counterexample_tick": 3, "confirmation_tick": 4}
+  },
+  "change_tick": 1,
+  "final_tick": 5,
+  "training_repeats": 3,
+  "high_energy": 8,
+  "low_energy": 0,
+  "query_conditions": ["high", "near_boundary", "low", "wrong_role", "same_identity", "missing_state"],
+  "hash_seeds": [0, 42],
+  "gate": {"require_exact": true, "minimum_recheck_saving": 0.5, "require_total_cpu_saving": true}
+}
