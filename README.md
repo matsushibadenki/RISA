@@ -48,7 +48,9 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 - **日本語。** G3.4で独立12 worldの4方式を比較しました。最終時点で候補ありと依存を保つ差分因子化表は各192/192件、候補なしは48/192件の未知正例を解きました。全方式の誤受理はゼロでした。候補は検索を短縮しましたが、総費用は表を上回り、事前の費用基準は未達でした。 [独立比較](docs/G3.4-Candidate-Value-Results.md)
 - **简体中文。** G3.4在12个独立世界对比四种方案。最终阶段，开启候选及保留依赖的增量因子表均解出192/192个未见正例，关闭候选解出48/192。各方案均无误接受。候选降低搜索开销，总成本高于因子表，未通过预注册成本门槛。 [独立对照](docs/G3.4-Candidate-Value-Results.md)
 
-🔴 [Later] The simulator transfer study will vary object layout, initial and boundary conditions, and the transition mechanism separately. G3.4 verification reuse will first test whether current evidence distinguishes different rules on the same visible layout. / 小世界の転移評価では、物体の配置、初期・境界条件、遷移の仕組みを分けて変えます。先にG3.4で、同じ配置でも規則が異なる場合に既存の根拠で区別できるかを検証します。 / 小型模拟器迁移实验分别改变物体布局、初始与边界条件及转移机制。G3.4先检验相同可见布局下，现有证据能否区分不同规则。 [Transfer design / 転移の評価設計 / 迁移评估设计](docs/ROADMAP.md#transfer-across-conditions-and-mechanisms)
+🟢 [Done] In 24 worlds with fixed layout and roles, scoped revalidation reduces post-change rule checks by 93–98% with exact results and restore. Silent drift is detected when the distinguishing observation arrives two ticks after the change. Total CPU gains vary between runs. / 配置と役割を固定した24 worldで、範囲付き再検証は完全結果と保存復元を維持し、変更後の規則検査を93〜98%減らしました。未通知の変化は2時点後に識別できる観測が届いて検出しました。総CPUの優劣は実行間で入れ替わりました。 / 在固定布局和角色的24个世界中，按范围复验保持完整结果与恢复一致，变化后的规则检查减少93–98%。无通知变化在两时点后收到区分性观测时检出。总CPU优劣随运行变化。 [Scoped revalidation / 範囲付き再検証 / 按范围复验](docs/G3.4-Scoped-Revalidation.md)
+
+🔴 [Later] In G4, vary layout, initial and boundary conditions, and transition mechanism separately. / G4では配置・初期と境界条件・遷移規則を別々に変えて転移を測ります。 / G4分别改变布局、初始与边界条件以及转移机制来评估迁移。 [Transfer design / 転移の評価設計 / 迁移评估设计](docs/ROADMAP.md#transfer-across-conditions-and-mechanisms)
 
 <a id="g33-capacity"></a>
 
