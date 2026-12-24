@@ -48,6 +48,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 - **日本語。** G3.4で独立12 worldの4方式を比較しました。最終時点で候補ありと依存を保つ差分因子化表は各192/192件、候補なしは48/192件の未知正例を解きました。全方式の誤受理はゼロでした。候補は検索を短縮しましたが、総費用は表を上回り、事前の費用基準は未達でした。 [独立比較](docs/G3.4-Candidate-Value-Results.md)
 - **简体中文。** G3.4在12个独立世界对比四种方案。最终阶段，开启候选及保留依赖的增量因子表均解出192/192个未见正例，关闭候选解出48/192。各方案均无误接受。候选降低搜索开销，总成本高于因子表，未通过预注册成本门槛。 [独立对照](docs/G3.4-Candidate-Value-Results.md)
 
+🔴 [Later] The simulator transfer study will vary object layout, initial and boundary conditions, and the transition mechanism separately. G3.4 verification reuse will first test whether current evidence distinguishes different rules on the same visible layout. / 小世界の転移評価では、物体の配置、初期・境界条件、遷移の仕組みを分けて変えます。先にG3.4で、同じ配置でも規則が異なる場合に既存の根拠で区別できるかを検証します。 / 小型模拟器迁移实验分别改变物体布局、初始与边界条件及转移机制。G3.4先检验相同可见布局下，现有证据能否区分不同规则。 [Transfer design / 転移の評価設計 / 迁移评估设计](docs/ROADMAP.md#transfer-across-conditions-and-mechanisms)
+
 <a id="g33-capacity"></a>
 
 #### G3.3 capacity at 100,000 Events / G3.3の10万Event処理 / G3.3十万Event处理
