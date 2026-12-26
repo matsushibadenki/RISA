@@ -1,0 +1,30 @@
+{
+  "protocol": "g3.4-confirmation-priority-and-reuse-v1",
+  "source_archive_sha256": "7df623fd2d300a4d235d6ee5bd396c9a28258d3a0ccb29abdb054506eba153f8",
+  "worlds": {"alarm_set": [416, 417, 418, 535, 537], "alarm_remove": [5400, 5434, 5435, 5674, 5972]},
+  "profiles": [
+    ["blocked_first", "stable", "early"],
+    ["blocked_first", "rotating", "late"],
+    ["unavailable_first", "stable", "late"],
+    ["unavailable_first", "rotating", "early"],
+    ["blocked_first", "stable", "late"]
+  ],
+  "locales": {"en": "en-US", "ja": "ja-JP", "zh-Hans": "zh-CN"},
+  "target_languages": ["ja", "zh-Hans"],
+  "order": {
+    "blocked_first": ["primary_shortage", "secondary_shortage", "natural_confirm", "primary_mismatch", "secondary_mismatch", "early_unavailable", "clean", "natural_parallel", "dropped_denial"],
+    "unavailable_first": ["early_unavailable", "primary_shortage", "secondary_shortage", "natural_confirm", "primary_mismatch", "secondary_mismatch", "clean", "natural_parallel", "dropped_denial"]
+  },
+  "schedules": {
+    "early": ["base", "secondary_conflict", "secondary_reconfirmed", "primary_conflict", "primary_reconfirmed", "repeat"],
+    "late": ["base", "repeat", "primary_conflict", "primary_reconfirmed", "secondary_conflict", "secondary_reconfirmed"]
+  },
+  "rotate_query_revisions_at": ["secondary_conflict", "secondary_reconfirmed"],
+  "confirmation_budget_per_world_checkpoint": 3,
+  "confirmation_price_sensitivity_ms": [0, 1, 10],
+  "initial_demonstrations": 3,
+  "max_deliveries_per_world": 16,
+  "max_steps": 1,
+  "hash_seeds": [17, 83],
+  "gate": {"min_priority_gain": 12, "min_stable_confirmation_reduction": 0.10, "max_unsafe_accepts": 0, "require_no_lost_correct": true}
+}
