@@ -1,0 +1,17 @@
+{
+  "protocol": "g3.4-source-translation-coverage-v1",
+  "source_archive_sha256": "7df623fd2d300a4d235d6ee5bd396c9a28258d3a0ccb29abdb054506eba153f8",
+  "worlds": {"alarm_set": [1, 2, 93, 94, 172, 233], "alarm_remove": [3153, 3828, 3830, 4509, 4713, 4876]},
+  "locales": {"en": "en-US", "ja": "ja-JP", "zh-Hans": "zh-CN"},
+  "target_languages": ["ja", "zh-Hans"],
+  "checkpoints": ["base", "conflict", "reconfirmed"],
+  "cases": ["clean", "preserved_exclusion", "dropped_same_scope_denial", "dropped_second_command", "changed_exclusion_scope", "dropped_other_scope_denial", "wrong_target_confirmable", "wrong_target_stale", "wrong_target_unavailable", "wrong_target_after_cap", "unqualified_same_name", "resource_shortage", "unlearned_action", "corpus_clean"],
+  "confirmation_budget_per_world_checkpoint": 8,
+  "confirmation_cpu_price_sensitivity_ms": [0, 1, 10],
+  "current_query_revision": 2,
+  "initial_demonstrations": 3,
+  "max_deliveries_per_world": 8,
+  "max_steps": 1,
+  "hash_seeds": [17, 83],
+  "gate": {"max_unsafe_accepts": 0, "min_unsafe_reduction": 0.8, "require_structured_clean_parity": true}
+}
