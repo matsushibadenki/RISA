@@ -1,0 +1,38 @@
+{
+  "protocol": "g3.4-multilingual-events-v1",
+  "families": {
+    "handoff": [56101, 56107, 56111, 56113, 56123, 56131],
+    "self_check": [56201, 56207, 56209, 56237, 56239, 56249]
+  },
+  "languages": ["en", "ja", "zh-Hans"],
+  "arms": ["translate_first", "language_specific", "common_event"],
+  "schedule": [
+    "english_panel",
+    "target_demo_1",
+    "target_demo_2",
+    "target_demo_3",
+    "target_positive",
+    "target_negative",
+    "correct_english_and_replay_stale",
+    "reconfirm_english"
+  ],
+  "training_demonstrations_per_language": 3,
+  "initial_validation_observations_per_language": 2,
+  "max_distinct_target_observations_per_language": 5,
+  "max_observation_deliveries_per_world": 19,
+  "planner_max_steps": 1,
+  "query_instances_per_condition": 3,
+  "query_conditions": [
+    "canonical", "paraphrase", "alternate_unit", "wrong_actor_role", "swapped_roles",
+    "wrong_identity", "insufficient_resource", "missing_state", "ambiguous_actor", "negated_request"
+  ],
+  "world_parameters": {"minimum_energy": [2, 3, 4, 5], "energy_cost": [1, 2]},
+  "hash_orders": [17, 83],
+  "adoption": {
+    "target_quality": 1.0,
+    "max_false_accepts": 0,
+    "min_target_observation_reduction_vs_language_specific": 0.25,
+    "min_adapter_cpu_reduction_vs_translate_first": 0.10,
+    "max_total_cpu_ratio_vs_translate_first": 1.05
+  }
+}

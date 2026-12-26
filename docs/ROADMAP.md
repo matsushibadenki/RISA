@@ -46,6 +46,10 @@ Freeze metrics and thresholds before evaluation and keep them fixed.
 
 🔴 [Later] Tune exact index paths when their measured costs dominate. On a fixed learned model, compare full scan, deferred rebuild and incremental updates across query/update ratios and save intervals. Include rebuild and cold-start costs, memory and full result/evidence parity. / 実測で索引費用が支配的な場合に最適化します。同じ学習状態で検索・更新の比率と保存間隔を変え、全走査・遅延再構築・差分更新を比較します。構築と冷復元、保持メモリを計上し、完全結果と根拠を照合します。 / 在索引开销占主导时再优化。固定学习状态，改变查询与更新比率及保存间隔，对比全扫描、延迟重建和增量更新，计入重建、冷启动与内存，并核对完整结果与证据。
 
+🟢 [Done] The G3.4 controlled multilingual adapter passes its frozen gate in 12 independent handoff and self-check worlds. Both shared approaches solve 108/108 unseen positives per target language without target-language observations, and separate learning requires five per world and language. Direct conversion cuts adapter CPU by 30.5–31.4% versus the English pivot. False accepts are zero, and complete outputs, revision-pinned evidence and saved contents agree between shared approaches and after cold restore. / 制御文法のG3.4多言語アダプターは、受け渡し・自己点検の独立12 worldで事前基準を通過しました。共通化2方式は対象言語の観測ゼロで未知正例を各108/108件解決し、言語別学習ではworld・言語ごとに5件必要でした。直接変換は英語翻訳先行から変換CPUを30.5〜31.4%削減しました。誤受理はゼロで、共通化2方式の間と冷復元後で完全結果・版付き根拠・保存内容が一致しました。 / G3.4受控多语言适配器在交接与自检的12个独立世界中通过预注册门槛。两种共享方案均在没有目标语言观测的情况下各解出108/108个未见正例，按语言学习每世界每语言需五条。直接转换的适配CPU较英语中转下降30.5–31.4%。误接受为零，共享方案之间及冷恢复后完整结果、版本化证据与保存内容一致。 [Results / 比較結果 / 对照结果](G3.4-Multilingual-Events.md)
+
+🔴 [Later] Audit shared Event conversion on independently authored texts and unseen vocabulary. Hold the learner and planner fixed, and separate adapter errors from semantic transfer with human-verified Events. Include unresolved references, scope and negation, and charge glossary updates and evidence verification. / 独立執筆の文と未知語彙で共通Event変換を監査します。学習器とplannerを固定し、人手確認済みEventで変換誤りと構造転移を切り分けます。参照先不明・適用範囲・否定を含め、用語対応の追加と根拠検証も計上します。 / 用独立编写的文本和未见词汇审查共享Event转换。固定学习器和规划器，使用人工确认的Event区分转换错误与结构迁移。纳入指代不明、作用范围和否定，并计入词表更新和证据验证。
+
 <a id="on-demand-evidence"></a>
 
 #### Keep rules active and load evidence on demand / 規則を保持し根拠を必要時に読む / 保留规则并按需读取证据
