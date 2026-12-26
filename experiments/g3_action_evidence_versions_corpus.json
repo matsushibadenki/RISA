@@ -1,0 +1,218 @@
+{
+  "1133": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set alarm at [time : five thirty am]",
+        "utt": "set alarm at five thirty am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前五時三十分] にアラームをセット",
+        "utt": "午前五時三十分にアラームをセット"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [time : 五点半] 的闹钟",
+        "utt": "定个五点半的闹钟"
+      }
+    },
+    "partition": "train"
+  },
+  "1134": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "place alarm at [time : five] o'clock [timeofday : morning]",
+        "utt": "place alarm at five o'clock morning"
+      },
+      "ja": {
+        "annot_utt": "[timeofday : 朝] [time : 五] 時に目覚ましをかける",
+        "utt": "朝五時に目覚ましをかける"
+      },
+      "zh-Hans": {
+        "annot_utt": "在 [timeofday : 早上] [time : 五点] 整定个闹钟",
+        "utt": "在早上五点整定个闹钟"
+      }
+    },
+    "partition": "train"
+  },
+  "1720": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set alarm of every [date : tuesday] of [date : march] month [timeofday : morning] [time : eight am]",
+        "utt": "set alarm of every tuesday of march month morning eight am"
+      },
+      "ja": {
+        "annot_utt": "[date : 三月] の毎週 [date : 火曜日] の [time : 午前八時] にアラームを設定",
+        "utt": "三月の毎週火曜日の午前八時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个闹钟 [date : 三月] 每个 [date : 星期二] [timeofday : 早上] [time : 八点]",
+        "utt": "定个闹钟三月每个星期二早上八点"
+      }
+    },
+    "partition": "train"
+  },
+  "1772": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "please set alarm at [time : five p. m.]",
+        "utt": "please set alarm at five p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後五時] にアラームをセットしてください",
+        "utt": "午後五時にアラームをセットしてください"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [time : 下午五点] 的闹钟",
+        "utt": "定个下午五点的闹钟"
+      }
+    },
+    "partition": "train"
+  },
+  "603": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "change alarm to start at [time : midnight]",
+        "utt": "change alarm to start at midnight"
+      },
+      "ja": {
+        "annot_utt": "[time : 深夜零時] にアラームを開始するように変更",
+        "utt": "深夜零時にアラームを開始するように変更"
+      },
+      "zh-Hans": {
+        "annot_utt": "把闹钟改成 [time : 午夜] 响",
+        "utt": "把闹钟改成午夜响"
+      }
+    },
+    "partition": "train"
+  },
+  "611": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "please set the alarm for [timeofday : next morning] to [time : seven am]",
+        "utt": "please set the alarm for next morning to seven am"
+      },
+      "ja": {
+        "annot_utt": "[timeofday : 翌朝] のアラームを [time : 午前七時] にセットして",
+        "utt": "翌朝のアラームを午前七時にセットして"
+      },
+      "zh-Hans": {
+        "annot_utt": "请为我设置一个 [timeofday : 明天早上] [time : 七点] 的闹钟",
+        "utt": "请为我设置一个明天早上七点的闹钟"
+      }
+    },
+    "partition": "train"
+  },
+  "721": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "create an alarm at [time : four] o'clock [date : tomorrow] [timeofday : morning]",
+        "utt": "create an alarm at four o'clock tomorrow morning"
+      },
+      "ja": {
+        "annot_utt": "[date : 明日] の [timeofday : 朝] [time : 四] 時にアラームをかける",
+        "utt": "明日の朝四時にアラームをかける"
+      },
+      "zh-Hans": {
+        "annot_utt": "创建个闹钟 [date : 明天] [timeofday : 早上] [time : 四点] 整",
+        "utt": "创建个闹钟明天早上四点整"
+      }
+    },
+    "partition": "train"
+  },
+  "722": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "make an alarm to wake me up [time : after five hours]",
+        "utt": "make an alarm to wake me up after five hours"
+      },
+      "ja": {
+        "annot_utt": "[time : あと五時間] で起こすアラームをかけて",
+        "utt": "あと五時間で起こすアラームをかけて"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 五小时后] 设置闹钟把我叫醒",
+        "utt": "五小时后设置闹钟把我叫醒"
+      }
+    },
+    "partition": "train"
+  },
+  "723": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "schedule an alarm to wake me up [time : after three hours]",
+        "utt": "schedule an alarm to wake me up after three hours"
+      },
+      "ja": {
+        "annot_utt": "[time : 三時間後] に目覚ましをかけて起こすようスケジュールして",
+        "utt": "三時間後に目覚ましをかけて起こすようスケジュールして"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个闹钟 [time : 三小时后] 叫我起床",
+        "utt": "定个闹钟三小时后叫我起床"
+      }
+    },
+    "partition": "train"
+  },
+  "955": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set the alarm for [time : five] o'clock in the [timeofday : morning]",
+        "utt": "set the alarm for five o'clock in the morning"
+      },
+      "ja": {
+        "annot_utt": "[timeofday : 朝] の [time : 五] 時にアラームを設定します",
+        "utt": "朝の五時にアラームを設定します"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [timeofday : 早上] [time : 五点] 整的闹钟",
+        "utt": "定个早上五点整的闹钟"
+      }
+    },
+    "partition": "train"
+  },
+  "956": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set my alarm for [time : six thirty] in the [timeofday : morning] [date : tomorrow]",
+        "utt": "set my alarm for six thirty in the morning tomorrow"
+      },
+      "ja": {
+        "annot_utt": "[date : 明日] の [timeofday : 朝] [time : 六時半] にアラームをかける",
+        "utt": "明日の朝六時半にアラームをかける"
+      },
+      "zh-Hans": {
+        "annot_utt": "设个 [date : 明天] [timeofday : 早上] [time : 六点半] 的闹钟",
+        "utt": "设个明天早上六点半的闹钟"
+      }
+    },
+    "partition": "train"
+  },
+  "957": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "i want the alarm set for [time : six]",
+        "utt": "i want the alarm set for six"
+      },
+      "ja": {
+        "annot_utt": "アラームを [time : 六時] にセットしたい",
+        "utt": "アラームを六時にセットしたい"
+      },
+      "zh-Hans": {
+        "annot_utt": "我想把闹铃调到 [time : 六点]",
+        "utt": "我想把闹铃调到六点"
+      }
+    },
+    "partition": "train"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "protocol": "g3.4-action-evidence-versions-v1",
+  "source_archive_sha256": "7df623fd2d300a4d235d6ee5bd396c9a28258d3a0ccb29abdb054506eba153f8",
+  "world_ids": [603, 611, 721, 722, 723, 955, 956, 957, 1133, 1134, 1720, 1772],
+  "frequencies": {"sparse": [2, 6], "dense": [1, 2, 3, 4, 5, 6, 7]},
+  "shared_support_fanout": [1, 4, 12],
+  "replicates_per_condition": 2,
+  "operations_per_world": 12,
+  "extra_supports_per_operation": 6,
+  "locales": {"en": "en-US", "ja": "ja-JP", "zh-Hans": "zh-CN"},
+  "target_languages": ["ja", "zh-Hans"],
+  "order": {
+    "natural_first": ["primary_shortage", "natural_confirm", "primary_mismatch", "secondary_mismatch", "early_unavailable", "clean", "natural_parallel", "dropped_denial"],
+    "structured_first": ["primary_shortage", "primary_mismatch", "secondary_mismatch", "natural_confirm", "early_unavailable", "clean", "natural_parallel", "dropped_denial"]
+  },
+  "schedules": {"frozen": ["base", "repeat1", "secondary_conflict", "secondary_reconfirmed", "primary_conflict", "primary_reconfirmed", "repeat2", "repeat3"]},
+  "rotate_query_revisions_at": [],
+  "confirmation_budget_per_world_checkpoint": 3,
+  "confirmation_price_ms": {"low": [0.25, 0.5, 1], "mixed": [2, 6, 12], "high": [12, 25, 50]},
+  "initial_demonstrations": 3,
+  "max_steps": 1,
+  "hash_seeds": [17, 83],
+  "gate": {"min_sparse_narrow_proof_read_reduction": 0.2, "max_unsafe_accepts": 0}
+}

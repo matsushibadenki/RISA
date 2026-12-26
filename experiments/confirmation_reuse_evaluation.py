@@ -45,8 +45,8 @@ def evidence_signatures(learner, view):
     return {action: digest(entries) for action, entries in actions.items()}
 
 
-def confirmation_bindings(learner, view, pending):
-    signatures = evidence_signatures(learner, view)
+def confirmation_bindings(learner, view, pending, signature_provider=None):
+    signatures = (evidence_signatures(learner, view) if signature_provider is None else signature_provider(learner, view))
     result = {}
     for item, current in pending:
         request = current.source_request
@@ -60,14 +60,15 @@ def confirmation_bindings(learner, view, pending):
     return result
 
 
-def decide_confirmations(protocol, learner, view, world, items, decisions, arm, cache, costs, prefix, replay):
+def decide_confirmations(protocol, learner, view, world, items, decisions, arm, cache, costs, prefix, replay,
+                         *, signature_provider=None):
     by_id = {item.id: decision.input for item, decision in zip(items, decisions, strict=True)}
     reasons = {item.id: "not_requested" for item in items}
     pending = [(item, decision) for item, decision in zip(items, decisions, strict=True) if decision.may_confirm]
     origin = f"catalog_review_{world.id}"
     bindings, reused, expired = {}, [], 0
     if arm == "reuse":
-        bindings = timed(costs, f"{prefix}binding", confirmation_bindings, learner, view, pending)
+        bindings = timed(costs, f"{prefix}binding", confirmation_bindings, learner, view, pending, signature_provider)
         expired = cache.discard_changed(bindings)
         for item, current in pending:
             raw = cache.get(item.id, bindings[item.id]) if item.id in bindings else None
