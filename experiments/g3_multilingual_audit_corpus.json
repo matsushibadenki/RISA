@@ -1,0 +1,560 @@
+{
+  "1205": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "disable alarm for [time : three p. m.]",
+        "utt": "disable alarm for three p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後三時] のアラームを無効にする",
+        "utt": "午後三時のアラームを無効にする"
+      },
+      "zh-Hans": {
+        "annot_utt": "关掉 [time : 下午三点] 的闹钟",
+        "utt": "关掉下午三点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "173": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set alarm [date : tomorrow] at [time : six am]",
+        "utt": "set alarm tomorrow at six am"
+      },
+      "ja": {
+        "annot_utt": "[date : 明日] [time : 午前六時] にアラームを設定",
+        "utt": "明日午前六時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [date : 明天] [time : 六点] 的闹钟",
+        "utt": "定个明天六点的闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "1913": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "wake me up at [time : five am]",
+        "utt": "wake me up at five am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前五時] に起こして",
+        "utt": "午前五時に起こして"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 五点] 叫我起床",
+        "utt": "五点叫我起床"
+      }
+    },
+    "partition": "test"
+  },
+  "1982": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set alarm at [time : six thirty am]",
+        "utt": "set alarm at six thirty am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前六時半] にアラームを設定",
+        "utt": "午前六時半にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "设个 [time : 上午六点三十分] 的闹钟",
+        "utt": "设个上午六点三十分的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "2167": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "get me up in [time : half an hour]",
+        "utt": "get me up in half an hour"
+      },
+      "ja": {
+        "annot_utt": "[time : 三十分] 後に起こして",
+        "utt": "三十分後に起こして"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 半小时] 后叫我起来",
+        "utt": "半小时后叫我起来"
+      }
+    },
+    "partition": "test"
+  },
+  "2879": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "please remove any alarms that i have set",
+        "utt": "please remove any alarms that i have set"
+      },
+      "ja": {
+        "annot_utt": "セットしたアラームをすべて解除",
+        "utt": "セットしたアラームをすべて解除"
+      },
+      "zh-Hans": {
+        "annot_utt": "移除我设的所有闹钟",
+        "utt": "移除我设的所有闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "3398": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "please set my alarm for [time : five p. m.]",
+        "utt": "please set my alarm for five p. m."
+      },
+      "ja": {
+        "annot_utt": "アラームを [time : 午後五時] にセットして",
+        "utt": "アラームを午後五時にセットして"
+      },
+      "zh-Hans": {
+        "annot_utt": "给我设个 [time : 下午五点] 的闹铃",
+        "utt": "给我设个下午五点的闹铃"
+      }
+    },
+    "partition": "test"
+  },
+  "3599": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set up an alarm clock at [time : one p. m.]",
+        "utt": "set up an alarm clock at one p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後一時] にアラームをセットする",
+        "utt": "午後一時にアラームをセットする"
+      },
+      "zh-Hans": {
+        "annot_utt": "把闹钟定在 [time : 下午一点]",
+        "utt": "把闹钟定在下午一点"
+      }
+    },
+    "partition": "dev"
+  },
+  "3761": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "get me up at [time : eight am]",
+        "utt": "get me up at eight am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前八時] に起こして",
+        "utt": "午前八時に起こして"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 上午八点] 叫我起来",
+        "utt": "上午八点叫我起来"
+      }
+    },
+    "partition": "test"
+  },
+  "3986": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set an alarm at [time : six am]",
+        "utt": "set an alarm at six am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前六時] にアラームを設定",
+        "utt": "午前六時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "设置个 [time : 六点] 的闹钟",
+        "utt": "设置个六点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "4318": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "wake me up at [time : ten]",
+        "utt": "wake me up at ten"
+      },
+      "ja": {
+        "annot_utt": "[time : 十時] に起こして",
+        "utt": "十時に起こして"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 十点] 叫我起床",
+        "utt": "十点叫我起床"
+      }
+    },
+    "partition": "dev"
+  },
+  "4601": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "tell me when it is [time : five p. m.]",
+        "utt": "tell me when it is five p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後五時] になったら教えて",
+        "utt": "午後五時になったら教えて"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 下午五点] 时告诉我",
+        "utt": "下午五点时告诉我"
+      }
+    },
+    "partition": "test"
+  },
+  "4654": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set an alarm for [time : six thirty am]",
+        "utt": "set an alarm for six thirty am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前六時半] にアラームを設定",
+        "utt": "午前六時半にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [time : 六点半] 的闹钟",
+        "utt": "定个六点半的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "4693": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set an alarm for [time : five am]",
+        "utt": "set an alarm for five am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前五時] にアラームを設定",
+        "utt": "午前五時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "设个 [time : 清晨五点] 的闹钟",
+        "utt": "设个清晨五点的闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "4848": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "wake me up in [time : thirty minutes]",
+        "utt": "wake me up in thirty minutes"
+      },
+      "ja": {
+        "annot_utt": "[time : 三十分] で私を起こして",
+        "utt": "三十分で私を起こして"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 三十分钟] 后叫我起床",
+        "utt": "三十分钟后叫我起床"
+      }
+    },
+    "partition": "test"
+  },
+  "5043": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set my alarm for [time : twelve p. m.]",
+        "utt": "set my alarm for twelve p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後十二時] にアラームを設定",
+        "utt": "午後十二時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [time : 夜里十二点] 的闹钟",
+        "utt": "定个夜里十二点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "5082": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "new alarm for [time : six am]",
+        "utt": "new alarm for six am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前六時] の新しいアラーム",
+        "utt": "午前六時の新しいアラーム"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 早上六点] 的新闹钟",
+        "utt": "早上六点的新闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "533": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set an alarm for [time : nine am]",
+        "utt": "set an alarm for nine am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前九時] にアラームを設定",
+        "utt": "午前九時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "设置一个 [time : 上午九点] 的闹钟",
+        "utt": "设置一个上午九点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "534": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set a wake up call for [time : ten am]",
+        "utt": "set a wake up call for ten am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前十時] に目覚ましを設定",
+        "utt": "午前十時に目覚ましを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [time : 十点] 的起床闹钟",
+        "utt": "定个十点的起床闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "5365": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set alarm [time : six am]",
+        "utt": "set alarm six am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前六時] にアラームを設定",
+        "utt": "午前六時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "把闹钟定在早上 [time : 六点]",
+        "utt": "把闹钟定在早上六点"
+      }
+    },
+    "partition": "test"
+  },
+  "538": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set an alarm for [time : one p. m.]",
+        "utt": "set an alarm for one p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後一時] にアラームをセット",
+        "utt": "午後一時にアラームをセット"
+      },
+      "zh-Hans": {
+        "annot_utt": "设置一个 [time : 下午一点] 的闹钟",
+        "utt": "设置一个下午一点的闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "5475": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "i need you to get me up at [time : six am]",
+        "utt": "i need you to get me up at six am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前六時] に起こして",
+        "utt": "午前六時に起こして"
+      },
+      "zh-Hans": {
+        "annot_utt": "我需要你 [time : 六点] 叫我起床",
+        "utt": "我需要你六点叫我起床"
+      }
+    },
+    "partition": "test"
+  },
+  "560": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "turn off [time : eight am] alarm",
+        "utt": "turn off eight am alarm"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前八時] のアラームを消す",
+        "utt": "午前八時のアラームを消す"
+      },
+      "zh-Hans": {
+        "annot_utt": "关闭 [time : 八点] 的闹钟",
+        "utt": "关闭八点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "562": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "get rid of my [time : eight am] alarm",
+        "utt": "get rid of my eight am alarm"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前八時] のアラームを解除",
+        "utt": "午前八時のアラームを解除"
+      },
+      "zh-Hans": {
+        "annot_utt": "去掉 [time : 八点] 的闹钟",
+        "utt": "去掉八点的闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "5623": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "alarm [time : ten am]",
+        "utt": "alarm ten am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前十時] のアラーム",
+        "utt": "午前十時のアラーム"
+      },
+      "zh-Hans": {
+        "annot_utt": "[time : 上午十点] 的闹钟",
+        "utt": "上午十点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "59": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "cancel my [time : seven am] alarm",
+        "utt": "cancel my seven am alarm"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前七時] のアラームをキャンセル",
+        "utt": "午前七時のアラームをキャンセル"
+      },
+      "zh-Hans": {
+        "annot_utt": "关闭我 [time : 七点] 的闹钟",
+        "utt": "关闭我七点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "8741": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set an alert for [time : two p. m.]",
+        "utt": "set an alert for two p. m."
+      },
+      "ja": {
+        "annot_utt": "[time : 午後二時] に通知を設定",
+        "utt": "午後二時に通知を設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "设置一个 [time : 下午两点] 的闹钟",
+        "utt": "设置一个下午两点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "884": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set alarm for [time : eight am]",
+        "utt": "set alarm for eight am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前八時] にアラームを設定",
+        "utt": "午前八時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "定个 [time : 八点] 的闹钟",
+        "utt": "定个八点的闹钟"
+      }
+    },
+    "partition": "test"
+  },
+  "895": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "turn off the [time : six am] alarm for [date : wednesday]",
+        "utt": "turn off the six am alarm for wednesday"
+      },
+      "ja": {
+        "annot_utt": "[date : 水曜日] の [time : 午前六時] のアラームをオフにする",
+        "utt": "水曜日の午前六時のアラームをオフにする"
+      },
+      "zh-Hans": {
+        "annot_utt": "关停 [date : 周三] [time : 六点] 的闹钟",
+        "utt": "关停周三六点的闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "896": {
+    "intent": "alarm_remove",
+    "locales": {
+      "en": {
+        "annot_utt": "turn off any [timeofday : morning] alarms [date : after friday]",
+        "utt": "turn off any morning alarms after friday"
+      },
+      "ja": {
+        "annot_utt": "[date : 金曜日以降] [timeofday : 朝] のアラームをオフにする",
+        "utt": "金曜日以降朝のアラームをオフにする"
+      },
+      "zh-Hans": {
+        "annot_utt": "在 [date : 周五以后] 关掉所有的 [timeofday : 早上] 的闹钟",
+        "utt": "在周五以后关掉所有的早上的闹钟"
+      }
+    },
+    "partition": "dev"
+  },
+  "939": {
+    "intent": "alarm_set",
+    "locales": {
+      "en": {
+        "annot_utt": "set my alarm for [time : seven am]",
+        "utt": "set my alarm for seven am"
+      },
+      "ja": {
+        "annot_utt": "[time : 午前七時] にアラームを設定",
+        "utt": "午前七時にアラームを設定"
+      },
+      "zh-Hans": {
+        "annot_utt": "把我的闹钟定在 [time : 上午七点]",
+        "utt": "把我的闹钟定在上午七点"
+      }
+    },
+    "partition": "test"
+  }
+}

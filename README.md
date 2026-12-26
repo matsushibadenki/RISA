@@ -147,6 +147,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🟢 [Done] In 12 fixed worlds, the controlled multilingual Event adapter reused English Primitives for 108/108 unseen positives in Japanese and 108/108 in Simplified Chinese, with zero false accepts. Both shared approaches needed zero target-language observations versus five per world and language for separate learning. Direct conversion saved 30.5–31.4% adapter CPU versus controlled English translation, and complete results, proof revisions and snapshots agreed. / 事前固定12 worldで、制御文法の共通Eventアダプターは英語Primitiveを再利用し、日本語と簡体字中国語で未知正例を各108/108件解決しました。誤受理はゼロでした。対象言語の観測は共通化2方式でゼロ、言語別学習で各world・言語5件でした。直接変換は英語翻訳先行から変換CPUを30.5〜31.4%削減し、完全結果・根拠の版・保存が一致しました。 / 在12个预先固定的世界中，受控语法的共享Event适配器复用英语Primitive，日语和简体中文各解出108/108个未见正例，误接受为零。两种共享方案均需要零条目标语言观测，按语言学习每世界每语言需五条。相比先译成英语，直接转换的适配CPU减少30.5–31.4%，完整结果、证据版本和快照一致。 [Multilingual Event transfer / 多言語Event転移 / 多语言Event迁移](docs/G3.4-Multilingual-Events.md)
 
+🟢 [Done] A human-annotated alarm corpus audit across 21 worlds separated conversion holds from 42 deliberate transfer failures. With nine development-sourced additions, direct Event conversion solved 64/126 positives, versus 52/126 with a supplied English pivot and 84/126 with Events from human annotations. Conversion holds fell from 54 to 20, with zero false accepts and exact cold results, proof revisions and re-saves. Direct conversion used about 8.5% more total CPU than the supplied pivot. / 人手注釈付きの発話を使った21 worldの監査で、変換保留と、学習範囲外の操作による転移失敗42件を分離しました。開発分割の9語追加後の正答は、共通Event 64/126件・英語対訳52/126件・人手注釈由来Event 84/126件です。変換保留は54件から20件に減り、誤受理はゼロで、完全結果・根拠の版・再保存は冷復元後も一致しました。共通Eventの総CPUは英語対訳方式より約8.5%多くなりました。 / 使用人工标注闹钟话语的21世界审计，将转换暂缓与训练范围之外的42次预设迁移失败区分开。加入九条源自开发集的短语后，共享Event正确64/126，预供英语正确52/126，人工标注生成Event正确84/126。转换暂缓从54降至20，误接受为零，冷恢复后完整结果、证据版本及重存一致。共享Event的总CPU较预供英语高约8.5%。 [Multilingual audit / 多言語監査 / 多语言审计](docs/G3.4-Multilingual-Audit.md)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works
@@ -468,3 +470,5 @@ Opt-in query-frequency lookup allocation promotes entries using recent grounding
 - **English** · RISA is released under the [MIT License](LICENSE). If you fork RISA for research, we hope you will work to make the research that grows from your fork useful to people and AI.
 - **日本語** · RISAは[MITライセンス](LICENSE)で公開しています。研究のためにフォークされる方には、そこから生まれる研究が人とAIの役に立つよう努めていただけると幸いです。
 - **简体中文** · RISA依据[MIT许可证](LICENSE)发布。如果您为研究而派生本项目，我们希望您努力让由此开展的研究造福人类，并对AI的发展有所帮助。
+
+The third-party MASSIVE corpus excerpt follows CC BY 4.0. / 第三者のMASSIVEコーパス抜粋にはCC BY 4.0が適用されます。 / 第三方MASSIVE语料节选采用CC BY 4.0。 [Corpus attribution / コーパスの出典とライセンス / 语料署名及许可](docs/G3.4-Multilingual-Audit-Protocol.md)

@@ -1,0 +1,36 @@
+{
+  "protocol": "g3.4-multilingual-annotation-audit-v1",
+  "dataset": "Amazon MASSIVE 1.0",
+  "archive_sha256": "7df623fd2d300a4d235d6ee5bd396c9a28258d3a0ccb29abdb054506eba153f8",
+  "locales": {"en": "en-US", "ja": "ja-JP", "zh-Hans": "zh-CN"},
+  "test_ids": {
+    "alarm_set": [533, 884, 939, 1913, 1982, 2167, 3398, 3761, 3986, 4601, 4654, 4848, 5043, 5082, 5365, 5475, 5623, 8741],
+    "alarm_remove": [59, 560, 1205]
+  },
+  "development_ids": [173, 534, 538, 562, 895, 896, 2879, 3599, 4318, 4693],
+  "target_languages": ["ja", "zh-Hans"],
+  "arms": ["common_event", "translate_first", "human_annotation"],
+  "cases": ["plain", "allowed_scope", "ambiguous_reference", "unresolved_reference", "negation", "embedded_negation", "out_of_scope", "scope_exclusion", "scope_choice", "resource_shortage", "unlearned_action"],
+  "checkpoints": ["base", "updated", "conflict", "reconfirmed"],
+  "max_steps": 1,
+  "initial_demonstrations": 3,
+  "initial_validation": 2,
+  "max_deliveries_per_world": 8,
+  "max_dictionary_additions": 13,
+  "dictionary_revisions": [
+    ["en", "alarm_set", "wake me up", 4318],
+    ["en", "alarm_remove", "turn off", 895],
+    ["en", "alarm_remove", "get rid of", 562],
+    ["ja", "alarm_set", "起こして", 4318],
+    ["ja", "alarm_set", "セット", 538],
+    ["ja", "alarm_remove", "オフにする", 895],
+    ["zh-Hans", "alarm_set", "叫我起床", 4318],
+    ["zh-Hans", "alarm_set", "定个", 534],
+    ["zh-Hans", "alarm_set", "设个", 4693],
+    ["zh-Hans", "alarm_set", "定在", 3599],
+    ["zh-Hans", "alarm_remove", "关停", 895],
+    ["zh-Hans", "alarm_remove", "关掉", 896]
+  ],
+  "hash_seeds": [17, 83],
+  "dict_gate": {"max_false_accepts": 0, "min_relative_reduction_in_conversion_holds": 0.20, "require_no_regressions": true}
+}
