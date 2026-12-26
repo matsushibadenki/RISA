@@ -1,0 +1,36 @@
+{
+  "protocol": "g3.4-multilingual-scope-v1",
+  "source_archive_sha256": "7df623fd2d300a4d235d6ee5bd396c9a28258d3a0ccb29abdb054506eba153f8",
+  "worlds": {"alarm_set": [3694, 3695, 4319, 4930, 5568, 5635], "alarm_remove": [1206, 1207, 1674, 2136, 2877, 3152]},
+  "pilot_anchors": [0, 174, 1719, 2166, 2334, 2564, 1675, 3829, 60, 561, 1002, 1183],
+  "locales": {"en": "en-US", "ja": "ja-JP", "zh-Hans": "zh-CN"},
+  "target_languages": ["ja", "zh-Hans"],
+  "cases": ["natural", "explicit_shared_name", "exclude_other_scope", "exclude_selected_scope", "deny_body_with_exclusion", "out_of_scope_with_exclusion", "shared_name_unqualified", "duplicate_in_scope", "exclusion_without_positive_scope", "compound_affirmative", "resource_shortage", "unlearned_action"],
+  "checkpoints": ["base", "scoped", "conflict", "reconfirmed"],
+  "initial_demonstrations": 3,
+  "max_deliveries_per_world": 8,
+  "max_steps": 1,
+  "review_slots_per_arm": 6,
+  "oracle_review_ids": [3242, 4318, 895, 562, 4094, 3599],
+  "dictionary_revisions": [
+    ["en", "alarm_set", "set the alarm", 3242],
+    ["en", "alarm_set", "wake me up", 4318],
+    ["en", "alarm_remove", "turn off", 895],
+    ["en", "alarm_remove", "get rid of", 562],
+    ["en", "alarm_set", "put on an alarm", 4094],
+    ["en", "alarm_set", "set up an alarm clock", 3599],
+    ["ja", "alarm_set", "起こして", 4318],
+    ["ja", "alarm_set", "セット", 538],
+    ["ja", "alarm_remove", "オフにする", 895],
+    ["zh-Hans", "alarm_set", "定个", 534],
+    ["zh-Hans", "alarm_set", "定在", 3599],
+    ["zh-Hans", "alarm_remove", "关掉", 896]
+  ],
+  "models": {
+    "ja": {"name": "Argos ja-en 1.1", "root": "ja_en", "url": "https://argos-net.com/v1/translate-ja_en-1_1.argosmodel", "sha256": "623e3477959a815eb0a5ef53e09079ae8f1f9d3bbcd230473baf28c03fb83335"},
+    "zh-Hans": {"name": "Argos zh-en 1.9", "root": "translate-zh_en-1_9", "url": "https://argos-net.com/v1/translate-zh_en-1_9.argosmodel", "sha256": "62e7af5a3a48b530e47b7b3e5c78c2de79073ecd815750d2bf3ab35b4a67da2d"}
+  },
+  "translation": {"ctranslate2": "4.6.0", "sentencepiece": "0.2.1", "beam_size": 4, "max_batch_size": 16, "intra_threads": 2, "compute_type": "int8_float32"},
+  "hash_seeds": [17, 83],
+  "scope_gate": {"min_recovered": 12, "max_false_accepts": 0, "max_wrong_accepts": 0, "require_no_regressions": true}
+}
