@@ -1,0 +1,15 @@
+{
+  "seeds": [91031, 91039, 91051, 91057, 91071, 91079, 91093, 91097],
+  "distances": [64, 512],
+  "distractors_per_episode": [12, 160],
+  "replicates": 2,
+  "training_episodes": 8,
+  "bindings": ["distinct", "self"],
+  "phases": ["initial", "notice", "corrected", "resend", "unrelated"],
+  "save_phases": ["notice", "corrected", "resend"],
+  "read_budgets": [16, 512],
+  "query_rounds": 16,
+  "max_steps": 2,
+  "hash_seeds": [17, 83],
+  "min_total_cpu_reduction": 0.1
+}
