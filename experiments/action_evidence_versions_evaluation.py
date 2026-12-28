@@ -17,7 +17,9 @@ from experiments.multilingual_audit_evaluation import score
 from experiments.multilingual_event_evaluation import Learner, canonical, digest, plan, timed
 from risa.core.state import RisaState
 from experiments.translation_coverage_evaluation import interpret, text_digest
-from risa.evaluation.action_evidence_versions import ActionEvidenceVersions, full_action_evidence_versions
+from risa.evaluation.action_evidence_versions import (
+    ActionEvidenceVersions, full_action_evidence_versions, on_demand_action_evidence_versions,
+)
 from risa.evaluation.confirmation_reuse import ScopedConfirmationCache
 from risa.evaluation.scoped_alarm_adapter import ScopedAlarmAdapter
 
@@ -52,9 +54,13 @@ def evaluate(learner, adapter, world, items, protocol, arm, retained, index, edi
     decisions = timed(costs, f"{prefix}interpretation", interpret, "source_coverage", adapter, items)
     view = timed(costs, f"{prefix}view", learner.view)
     cache = timed(costs, f"{prefix}cache_restore", ScopedConfirmationCache.from_dict, retained)
-    work = {}
-    provider = partial(_evidence_provider, index, edits, work)
-    dispatch = partial(decide_confirmations, signature_provider=provider)
+    if replay is not None and arm == "selective_cold":
+        signature_for, work = timed(costs, "cold_evidence_prepare", on_demand_action_evidence_versions,
+                                    view.structural_primitives, learner.proof)
+        dispatch = partial(decide_confirmations, signature_for=signature_for)
+    else:
+        work = {}
+        dispatch = partial(decide_confirmations, signature_provider=partial(_evidence_provider, index, edits, work))
     parsed, ledger = timed(costs, f"{prefix}dispatch", dispatch, protocol, learner, view, world.inputs,
                            items, decisions, "priority" if arm == "no_reuse" else "reuse", cache, costs, prefix, replay)
     results, planner_work = timed(costs, f"{prefix}planning", plan, learner, view, items,
@@ -97,18 +103,20 @@ def serialized_files(learner, checkpoint):
             "evidence.json": canonical(learner.evidence), "confirmations.json": canonical(checkpoint)}
 
 
-def run_arm(protocol, corpus, world, arm, root, initial, initial_cost):
+def run_arm(protocol, corpus, world, arm, root, initial, initial_cost, *, missing_feed_ticks=()):
     costs, rows, retained = {"shared_initial": initial_cost}, [], {}
     learner = timed(costs, "setup", copy_initial, initial)
     stamp = initial[2]
     adapter = ScopedAlarmAdapter(allow_disjoint_exclusion=True)
-    warm_index = ActionEvidenceVersions() if arm == "action_versions" else None
+    warm_index = ActionEvidenceVersions() if arm in {"action_versions", "full_cold", "selective_cold"} else None
     expected = {}
     for tick, stage in enumerate(protocol["schedules"]["frozen"]):
         if tick == 0:
             edits = None
         else:
             stamp, edits = timed(costs, "delivery", deliver, protocol, learner, world, tick, stage, stamp, costs)
+        if tick in missing_feed_ticks:
+            edits = None
         if stage == "base":
             expected = {operation.action: [1, 1] for operation in world.operations}
         elif stage.startswith(("primary_", "secondary_")):
@@ -127,7 +135,7 @@ def run_arm(protocol, corpus, world, arm, root, initial, initial_cost):
         directory = root / stage
         timed(costs, "save", save, learner, checkpoint, directory)
         cold, restored = timed(costs, "cold_restore", restore, directory, inputs_digest)
-        cold_index = ActionEvidenceVersions() if warm_index is not None else None
+        cold_index = ActionEvidenceVersions() if arm == "action_versions" else None
         cold_result, cold_ledger, cold_decisions, cold_work = evaluate(
             cold, ScopedAlarmAdapter(allow_disjoint_exclusion=True), world, items, protocol, arm,
             restored["prior"], cold_index, None, costs, restored["acquired"],

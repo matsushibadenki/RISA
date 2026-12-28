@@ -53,6 +53,22 @@ def full_action_evidence_versions(rules, read_proof):
     return {action: _read_action(ids, rules, read_proof, work) for action, ids in groups.items()}, work
 
 
+def on_demand_action_evidence_versions(rules, read_proof):
+    """Read exact proofs on request from one fixed view, without a prior index."""
+    groups = _groups(rules)
+    work = _new_work(groups)
+    versions = {}
+
+    def version_for(action):
+        if action not in groups:
+            return None
+        if action not in versions:
+            versions[action] = _read_action(groups[action], rules, read_proof, work)
+        return versions[action]
+
+    return version_for, work
+
+
 class ActionEvidenceVersions:
     """Reuse action versions while their active rules and proof records agree.
 

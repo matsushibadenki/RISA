@@ -15,6 +15,9 @@ class ScopedConfirmationCache:
     def __init__(self):
         self._entries = {}
 
+    def __contains__(self, key):
+        return key in self._entries
+
     def discard_changed(self, bindings):
         expired = [key for key, (binding, _) in self._entries.items() if bindings.get(key) != binding]
         for key in expired:

@@ -5,7 +5,9 @@ import pytest
 
 from experiments.action_evidence_versions_evaluation import natural_attribution
 from experiments.confirmation_reuse_evaluation import evidence_signatures
-from risa.evaluation.action_evidence_versions import ActionEvidenceVersions, EvidenceEdits, full_action_evidence_versions
+from risa.evaluation.action_evidence_versions import (
+    ActionEvidenceVersions, EvidenceEdits, full_action_evidence_versions, on_demand_action_evidence_versions,
+)
 from risa.evaluation.annotated_alarm_adapter import Interpretation
 from risa.evaluation.translation_coverage import Decision
 
@@ -83,6 +85,24 @@ def test_full_versions_preserve_the_existing_binding_bytes():
     legacy = evidence_signatures(SimpleNamespace(proof=proof), SimpleNamespace(structural_primitives=rules))
     assert full_action_evidence_versions(rules, proof)[0] == legacy
     assert ActionEvidenceVersions().refresh(rules, proof)[0] == legacy
+
+
+def test_cold_versions_read_requested_actions_once_and_use_current_shared_proofs():
+    rules, events, _, proof = fixture()
+    original = full_action_evidence_versions(rules, proof)[0]
+    events["shared"] = 2
+    revised = full_action_evidence_versions(rules, proof)[0]
+    del events["private"]
+    version_for, work = on_demand_action_evidence_versions(rules, proof)
+    assert version_for("unknown") is None and work["support_reads"] == 0
+    assert version_for("alarm_set") == revised["alarm_set"] != original["alarm_set"]
+    assert version_for("alarm_set") == revised["alarm_set"] and work["support_reads"] == 1
+    assert version_for("alarm_remove") == revised["alarm_remove"] != original["alarm_remove"]
+    assert work["support_reads"] == work["validation_reads"] == 2
+    with pytest.raises(KeyError):
+        version_for("aux")
+    events["private"] = 1
+    assert version_for("aux") == original["aux"]
 
 
 def test_natural_holds_separate_source_grammar_budget_and_missing_rule():
