@@ -60,6 +60,8 @@ Freeze metrics and thresholds before evaluation and keep them fixed.
 
 🟢 [Done] In six fixed worlds querying two of twelve learned actions, read exact confirmation proofs on demand after cold restore. Support reads fall 85.2%, and total CPU including save and restore falls 7.9–12.0% versus full index rebuild. Complete results, proof revisions, receipt decisions and saved bytes agree, including shared-evidence corrections and omitted warm edit feeds. / 学習済み12操作のうち2操作を問う固定6 worldで、冷復元後の確認根拠を必要時に読む方式を実装しました。支持参照は85.2%減り、保存・復元込みの総CPUは全索引再構築比7.9〜12.0%減りました。共有根拠の訂正と温間の変更記録省略を含め、完全結果・根拠版・確認判断・保存バイトが一致しました。 / 在查询12种已学动作中的2种的六个固定世界中，实现冷恢复后按需读取确认证据。支持读取减少85.2%，含保存恢复的总CPU较全量索引重建减少7.9%–12.0%。共享证据修订和热态缺失变更记录时，完整结果、证据版本、回执判断和保存字节一致。 [Results / 比較結果 / 对照结果](G3.4-Cold-Confirmation-Evidence.md)
 
+🟢 [Done] Isolate save and cold-restore phases in twelve fixed worlds crossing 2, 6 and 12 queried actions with 3 and 8 saves. Read-only deferred Event and graph restoration plus exact save-validation reuse cuts total CPU 18.2–19.8%. A per-record archive reads less data and costs more at one reopen per save. Complete results, proof revisions and native bytes match in both hash orders. / 問い合わせ2・6・12操作と保存3・8回を組み合わせた固定12 worldで、保存と冷復元を費用別に計測しました。読み取り専用のEvent・グラフ遅延復元と、完全一致時の保存検証再利用で総CPUを18.2〜19.8%削減しました。保存ごとに1回開く条件では、レコード別アーカイブは読出し量が少なく総費用が増えました。2つのハッシュ順で完全結果・根拠版・ネイティブバイトが一致しました。 / 在十二个固定世界中交叉查询2、6、12种动作与保存3、8次，分解保存和冷恢复成本。只读延迟恢复 Event 和图并复用完全相同的保存验证，使总 CPU 降低18.2%–19.8%。每次保存打开一次时，逐记录归档读取载荷更少而总成本更高。两种哈希顺序下的完整结果、证据版本和原生字节一致。 [Results / 比較結果 / 对照结果](G3.4-Checkpoint-Evidence.md)
+
 <a id="on-demand-evidence"></a>
 
 #### Keep rules active and load evidence on demand / 規則を保持し根拠を必要時に読む / 保留规则并按需读取证据

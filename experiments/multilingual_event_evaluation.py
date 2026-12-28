@@ -129,8 +129,8 @@ class Learner:
                            for key in sorted(rule.validation_observation_revisions)},
         }
 
-    def save(self, directory):
-        save_state(self.state, directory)
+    def save(self, directory, *, validation_cache=None):
+        save_state(self.state, directory, validation_cache=validation_cache)
         (directory / "evidence.json").write_bytes(canonical(self.evidence))
 
     @classmethod

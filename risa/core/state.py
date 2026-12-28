@@ -183,55 +183,10 @@ class RisaState:
                 member_pattern_ids=set(pattern_data.get("member_pattern_ids", [])),
                 validation_score=pattern_data.get("validation_score", 0.5),
             )
-        for key, primitive_data in data.get("structural_primitives", {}).items():
-            state.structural_primitives[key] = StructuralPrimitive(
-                id=primitive_data.get("id", key),
-                relation_type=primitive_data["relation_type"],
-                role_signature=primitive_data["role_signature"],
-                input_conditions=set(primitive_data.get("input_conditions", [])),
-                input_state_conditions=set(primitive_data.get("input_state_conditions", [])),
-                learned_state_conditions=set(primitive_data.get("learned_state_conditions", [])),
-                consumed_states=set(primitive_data.get("consumed_states", [])),
-                state_group_updates=dict(primitive_data.get("state_group_updates", {})),
-                numeric_preconditions={
-                    key: float(value)
-                    for key, value in primitive_data.get("numeric_preconditions", {}).items()
-                },
-                state_variable_deltas={
-                    key: float(value)
-                    for key, value in primitive_data.get("state_variable_deltas", {}).items()
-                },
-                output_state=primitive_data.get("output_state", ""),
-                output_states=set(
-                    primitive_data.get("output_states", [])
-                    or ([primitive_data["output_state"]] if primitive_data.get("output_state") else [])
-                ),
-                temporal_constraint=primitive_data.get("temporal_constraint", "event_to_effect"),
-                context_tags=set(primitive_data.get("context_tags", [])),
-                member_pattern_ids=set(primitive_data.get("member_pattern_ids", [])),
-                evidence_event_ids=set(primitive_data.get("evidence_event_ids", [])),
-                support=primitive_data.get("support", 0),
-                validation_score=primitive_data.get("validation_score", 0.5),
-                reuse_score=primitive_data.get("reuse_score", 0.0),
-                compression_proxy=primitive_data.get("compression_proxy", 0.0),
-                replay_count=primitive_data.get("replay_count", 0),
-                replay_success_count=primitive_data.get("replay_success_count", 0),
-                replay_score=primitive_data.get("replay_score", 0.5),
-                deployment_replay_count=primitive_data.get("deployment_replay_count", 0),
-                deployment_replay_success_count=primitive_data.get(
-                    "deployment_replay_success_count", 0
-                ),
-                deployment_replay_score=primitive_data.get("deployment_replay_score", 0.5),
-                perturbation_replay_count=primitive_data.get("perturbation_replay_count", 0),
-                perturbation_replay_success_count=primitive_data.get(
-                    "perturbation_replay_success_count", 0
-                ),
-                perturbation_replay_score=primitive_data.get("perturbation_replay_score", 0.5),
-                superseded_by=set(primitive_data.get("superseded_by", [])),
-                adoption_score=primitive_data.get("adoption_score", 0.0),
-                adopted=primitive_data.get("adopted", False),
-                validation_observation_revisions=dict(primitive_data.get("validation_observation_revisions", {})),
-            )
+        state.structural_primitives = {
+            key: structural_primitive_from_record(key, record)
+            for key, record in data.get("structural_primitives", {}).items()
+        }
         state.primitive_validation_observations = dict(data.get("primitive_validation_observations", {}))
         for key, delta_data in data.get("structure_deltas", {}).items():
             state.structure_deltas[key] = StructureDelta(
@@ -254,14 +209,9 @@ class RisaState:
                 result_primitive_ids=list(candidate_data.get("result_primitive_ids", [])),
                 result_structure_ids=list(candidate_data.get("result_structure_ids", [])),
             )
-        for key, event_data in data.get("events", {}).items():
-            event_data = dict(event_data)
-            event_data.setdefault("id", key)
-            event_data["state_variable_specs"] = {
-                name: StateVariableSpec(**spec)
-                for name, spec in event_data.get("state_variable_specs", {}).items()
-            }
-            state.events_by_id[key] = Event(**event_data)
+        state.events_by_id = {
+            key: event_from_record(key, record) for key, record in data.get("events", {}).items()
+        }
         from risa.engine.event_order import rebuild_event_order
 
         ordered_events = rebuild_event_order(state)
@@ -376,6 +326,67 @@ class RisaState:
 
             invalidate_stale_primitive_validations(state)
         return state
+
+
+def event_from_record(key: str, record: dict) -> Event:
+    event_data = dict(record)
+    event_data.setdefault("id", key)
+    event_data["state_variable_specs"] = {
+        name: StateVariableSpec(**spec)
+        for name, spec in event_data.get("state_variable_specs", {}).items()
+    }
+    return Event(**event_data)
+
+
+def structural_primitive_from_record(key: str, primitive_data: dict) -> StructuralPrimitive:
+    return StructuralPrimitive(
+        id=primitive_data.get("id", key),
+        relation_type=primitive_data["relation_type"],
+        role_signature=primitive_data["role_signature"],
+        input_conditions=set(primitive_data.get("input_conditions", [])),
+        input_state_conditions=set(primitive_data.get("input_state_conditions", [])),
+        learned_state_conditions=set(primitive_data.get("learned_state_conditions", [])),
+        consumed_states=set(primitive_data.get("consumed_states", [])),
+        state_group_updates=dict(primitive_data.get("state_group_updates", {})),
+        numeric_preconditions={
+            key: float(value)
+            for key, value in primitive_data.get("numeric_preconditions", {}).items()
+        },
+        state_variable_deltas={
+            key: float(value)
+            for key, value in primitive_data.get("state_variable_deltas", {}).items()
+        },
+        output_state=primitive_data.get("output_state", ""),
+        output_states=set(
+            primitive_data.get("output_states", [])
+            or ([primitive_data["output_state"]] if primitive_data.get("output_state") else [])
+        ),
+        temporal_constraint=primitive_data.get("temporal_constraint", "event_to_effect"),
+        context_tags=set(primitive_data.get("context_tags", [])),
+        member_pattern_ids=set(primitive_data.get("member_pattern_ids", [])),
+        evidence_event_ids=set(primitive_data.get("evidence_event_ids", [])),
+        support=primitive_data.get("support", 0),
+        validation_score=primitive_data.get("validation_score", 0.5),
+        reuse_score=primitive_data.get("reuse_score", 0.0),
+        compression_proxy=primitive_data.get("compression_proxy", 0.0),
+        replay_count=primitive_data.get("replay_count", 0),
+        replay_success_count=primitive_data.get("replay_success_count", 0),
+        replay_score=primitive_data.get("replay_score", 0.5),
+        deployment_replay_count=primitive_data.get("deployment_replay_count", 0),
+        deployment_replay_success_count=primitive_data.get(
+            "deployment_replay_success_count", 0
+        ),
+        deployment_replay_score=primitive_data.get("deployment_replay_score", 0.5),
+        perturbation_replay_count=primitive_data.get("perturbation_replay_count", 0),
+        perturbation_replay_success_count=primitive_data.get(
+            "perturbation_replay_success_count", 0
+        ),
+        perturbation_replay_score=primitive_data.get("perturbation_replay_score", 0.5),
+        superseded_by=set(primitive_data.get("superseded_by", [])),
+        adoption_score=primitive_data.get("adoption_score", 0.0),
+        adopted=primitive_data.get("adopted", False),
+        validation_observation_revisions=dict(primitive_data.get("validation_observation_revisions", {})),
+    )
 
 
 _CANDIDATE_EVALUATION_FIELDS = (

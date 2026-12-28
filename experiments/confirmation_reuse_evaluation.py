@@ -14,6 +14,7 @@ from experiments.multilingual_audit_evaluation import score
 from experiments.multilingual_event_evaluation import Learner, canonical, digest, plan, timed
 from experiments.translation_coverage_evaluation import _confirmed_response, interpret, text_digest
 from experiments.translation_coverage_workloads import Confirmation
+from risa.evaluation.checkpoint_evidence import restore_native_query
 from risa.evaluation.confirmation_reuse import ConfirmationBinding, ScopedConfirmationCache, answerable_confirmation_requests
 from risa.evaluation.scoped_alarm_adapter import ScopedAlarmAdapter
 
@@ -143,15 +144,20 @@ def _adapter():
     return ScopedAlarmAdapter(allow_disjoint_exclusion=True)
 
 
-def save(learner, checkpoint, root):
-    learner.save(root)
+def save(learner, checkpoint, root, *, validation_cache=None):
+    learner.save(root, validation_cache=validation_cache)
     (root / "confirmations.json").write_bytes(canonical(checkpoint))
 
 
-def restore(root, items_digest):
+def restore(root, items_digest, *, query_only=False):
     checkpoint = json.loads((root / "confirmations.json").read_bytes())
     if checkpoint["inputs"] != items_digest:
         raise ValueError("confirmation snapshot inputs changed")
+    if query_only:
+        state, evidence = restore_native_query(
+            json.loads((root / "state.json").read_bytes()), json.loads((root / "evidence.json").read_bytes()),
+        )
+        return Learner(False, state=state, evidence=evidence), checkpoint
     return Learner.restore(root, False), checkpoint
 
 

@@ -1,0 +1,15 @@
+{
+  "world_ids": [34001, 34002, 34003, 34004, 34005, 34006, 34007, 34008, 34009, 34010, 34011, 34012],
+  "frequencies": {"dense": [1, 2, 3, 4, 5, 6, 7]},
+  "shared_support_fanout": [4, 12],
+  "replicates_per_condition": 6,
+  "operations_per_world": 12,
+  "extra_supports_per_operation": 6,
+  "initial_demonstrations": 3,
+  "schedules": {"frozen": ["base", "repeat1", "secondary_conflict", "secondary_reconfirmed", "primary_conflict", "primary_reconfirmed", "repeat2", "repeat3"]},
+  "queried_operations": [2, 6, 12],
+  "save_ticks": [[0, 1, 2, 3, 4, 5, 6, 7], [0, 4, 7]],
+  "max_steps": 1,
+  "hash_seeds": [17, 83],
+  "min_aggregate_cpu_reduction": 0.05
+}

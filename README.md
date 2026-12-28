@@ -159,6 +159,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🟢 [Done] In six fixed worlds, on-demand proof checking after cold restore reduces receipt-binding support reads by 85.2% and total CPU by 7.9–12.0% versus rebuilding the full index. Complete decisions, proof revisions and persisted bytes match across both hash orders. / 固定6 worldで冷復元後に必要な確認根拠だけを照合し、全索引再構築に比べ支持参照85.2%減、保存・復元込みの総CPU7.9〜12.0%減を確認しました。2つのハッシュ順で完全結果・根拠の版・保存バイトが一致しました。 / 在六个固定世界中，冷恢复后按需校验确认证据，较全量索引重建减少85.2%的回执绑定支持读取和7.9%–12.0%的总CPU。两种哈希顺序下的完整判断、证据版本和持久字节一致。 [Results / 比較結果 / 对照结果](docs/G3.4-Cold-Confirmation-Evidence.md)
 
+🟢 [Done] Across twelve fixed worlds, deferred Event and graph restoration with exact save-validation reuse reduces total CPU 18.2–19.8%. A record archive reduces the payload read by 20.3% and raises total CPU by 84.7–86.3% when building it for one cold reopen per save. Complete results, proof versions and native bytes agree. / 固定12 worldでEvent・グラフの遅延復元と保存検証の再利用を組み合わせると、総CPUが18.2〜19.8%減りました。保存1回につき冷復元1回の条件では、根拠アーカイブの読出し量は20.3%減り、作成込みの総CPUは84.7〜86.3%増えました。完全結果・根拠版・ネイティブ保存バイトは一致しました。 / 在十二个固定世界中，延迟恢复 Event 和图并复用精确保存验证，使总 CPU 降低18.2%–19.8%。每次保存后冷恢复一次时，记录归档减少20.3%的读取载荷，含构建的总 CPU 增加84.7%–86.3%。完整结果、证据版本和原生字节一致。 [Results / 比較結果 / 对照结果](docs/G3.4-Checkpoint-Evidence.md)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works
