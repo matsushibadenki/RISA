@@ -1,0 +1,11 @@
+{
+  "base_protocol_sha256": "e78d719ec5217bc12362bbfd3fef900a69f4b21ab10d8a2409ba3230a5fc478e",
+  "correction_protocol_sha256": "14dfed234f98ce8f7a08ab2d399f5143792346a382a9112c2005ba9fe11e3422",
+  "conditions": ["irrelevant", "required", "indistinguishable"],
+  "pair_conditions_within_seed": true,
+  "seeds": {"resource_chain": [47111, 47123, 47137, 47143, 47147, 47149],
+            "relational_join": [48109, 48119, 48121, 48131, 48157, 48163]},
+  "pairs_per_correction": 2,
+  "pair_fee_ms": 10,
+  "hash_seeds": [0, 42]
+}

@@ -87,7 +87,7 @@ def prepare_queries(panel, actions, contracts):
             for variant, case in panel]
 
 
-def audit(reader, enabled, state, requests, actions, contracts, ledger):
+def audit(reader, enabled, state, requests, actions, contracts, ledger, *, audit_cases=None, event_check=event_matches):
     counts = Counter(solved=0, positives=0, false_accepts=0, invalid=0, macros=0,
                      negative=0, joint_false_accepts=0, anchored=0, anchors_solved=0)
     controls = Counter()
@@ -118,12 +118,13 @@ def audit(reader, enabled, state, requests, actions, contracts, ledger):
             proofs[key] = dict(candidate=candidate, rows=supports,
                                events={key: state.events_by_id[key].to_dict() for key in sorted(witnesses)})
         if positive:
-            valid, macro = check_result(view, contracts[variant], actions, case, result)
+            expected = audit_cases.get(case.id, case) if audit_cases is not None else case
+            valid, macro = check_result(view, contracts[variant], actions, expected, result)
             if valid:
                 item = proofs[key]
                 for action, step, rule_id in zip(actions, contracts[variant]["steps"], result.primitive_ids, strict=True):
                     witnesses = item["events"] if macro else item["rows"][rule_id]
-                    if not any(state.events_by_id[id_].action == action and event_matches(state.events_by_id[id_], step)
+                    if not any(state.events_by_id[id_].action == action and event_check(state.events_by_id[id_], step)
                                for id_ in witnesses):
                         valid = False
                         break

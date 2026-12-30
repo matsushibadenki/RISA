@@ -89,7 +89,7 @@ class ScopeRun:
         return RisaState(enable_candidate_discovery=enabled, enable_long_candidate_discovery=enabled,
                          enable_numeric_candidate_links=enabled)
 
-    def update(self, scope, tick, inputs):
+    def update(self, scope, tick, inputs, *, project_event=None):
         new = inputs["initial"] if tick == 0 else inputs["appended"] if tick == 1 and scope == "west" else ()
         edited = (tick == 2 and scope != "west") or (tick == 3 and scope == "north")
         if edited:
@@ -105,10 +105,11 @@ class ScopeRun:
             self.records.update((event.id, event) for event in new)
             self.revisions.update((event.id, 1) for event in new)
         if new:
+            events = new if project_event is None else tuple(map(project_event, new))
             if self.table is not None:
-                ingest_table_events(self.state, new)
+                ingest_table_events(self.state, events)
             else:
-                train_events(self.state, new, OPTIONS)
+                train_events(self.state, events, OPTIONS)
         if self.table is not None:
             view, _, _ = self.table.refresh(self.state, (event.id for event in new))
             view.enable_candidate_discovery = False
