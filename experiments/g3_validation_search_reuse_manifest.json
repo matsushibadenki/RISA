@@ -1,0 +1,7 @@
+{
+  "base_protocol_sha256": "e78d719ec5217bc12362bbfd3fef900a69f4b21ab10d8a2409ba3230a5fc478e",
+  "resource_chain": [42013, 42101, 42209, 42307, 42433, 42509],
+  "relational_join": [43003, 43103, 43201, 43313, 43403, 43541],
+  "hash_seeds": [0, 42],
+  "min_validation_cpu_saving": 0.10
+}

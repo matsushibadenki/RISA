@@ -163,6 +163,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🟢 [Done] Across eight fixed worlds, exact lookup of distant episode evidence reduces total CPU by 34.1–36.8% with a 512-read cap. Complete results, proof revisions and saved bytes agree across corrections and cold restores. With a 16-read cap, it completes 6,912 queries that the existing search withholds. All arms have zero false accepts. / 固定8 worldで、遠方のepisode内根拠を直接参照し、照合上限512件で総CPUを34.1〜36.8%削減しました。訂正と冷復元を含め、完全結果・根拠版・保存バイトは一致しました。上限16件では、現行検索が保留した6,912件の判断を完了しました。全方式で誤受理ゼロです。 / 在八个固定世界中，512条核对上限下远端回合证据直查使总CPU下降34.1%–36.8%。更正和冷恢复时的完整结果、证据版本与保存字节一致。16条上限下完成了现有搜索暂缓的6,912条查询。各组误接受为零。 [Results / 比較結果 / 对照结果](docs/G3.4-Distant-Episode-Evidence.md)
 
+🟢 [Done] In 12 new independent worlds, fixed-state Primitive search reuse during long-plan trials cuts total CPU by 9.5–18.0% for resource chains and 7.1–12.8% for relational joins. Adoption decisions, proofs and snapshots agree. Candidate value against the factorized table remains below the registered cost criterion. / 新しい独立12 worldで、長い計画の試行間に同一状態のPrimitive探索を再利用し、総CPUを資源連鎖で9.5〜18.0%、関係結合で7.1〜12.8%削減しました。採用判断・根拠・保存復元は一致しました。差分因子化表に対する候補価値の費用基準は未達です。 / 在12个新的独立世界中，长计划试验间复用同状态的原语搜索，总CPU在资源链下降9.5%–18.0%，在关系合取下降7.1%–12.8%。采纳决定、证据与快照一致。相对增量因子表的候选收益仍未达到预注册成本门槛。 [Results / 比較結果 / 对照结果](docs/G3.4-Validation-Search-Reuse.md)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works

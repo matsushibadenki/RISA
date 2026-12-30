@@ -17,7 +17,7 @@ from risa.core.state import RisaState
 from risa.engine.candidate_discovery import (
     candidate_evaluation_view, evaluate_unnamed_candidate, rebuild_candidate_inference_index,
 )
-from risa.engine.composer import compose_to_effect
+from risa.engine.composer import _PrimitiveSearchMemo, compose_to_effect
 from risa.engine.long_candidate_discovery import discover_long_candidates
 from risa.engine.runtime import TrainingOptions, train_events
 
@@ -79,7 +79,7 @@ def make_panel(manifest, contracts, viable_variants, world, partition):
     return panel
 
 
-def measure(model, contracts, actions, panel, *, enabled, _view_keys=None, audit_cases=None):
+def measure(model, contracts, actions, panel, *, enabled, _view_keys=None, audit_cases=None, primitive_searches=None):
     work = Counter()
     solved = false_accepts = invalid_plans = budget_returns = macro_solutions = 0
     correctness, results, false_flags = [], [], []
@@ -94,7 +94,8 @@ def measure(model, contracts, actions, panel, *, enabled, _view_keys=None, audit
         else:
             diagnostics = {}
             start = process_time()
-            result = compose_to_effect(model, actions[0], contract["goal"], **case.query,
+            memo = primitive_searches[index] if primitive_searches is not None else None
+            result = compose_to_effect(model, actions[0], contract["goal"], **case.query, _primitive_search_memo=memo,
                                        enable_candidate_concepts=enabled, search_diagnostics=diagnostics)
             query_cpu += process_time() - start
             if _view_keys is not None:
@@ -180,7 +181,7 @@ def scene_deltas(groups, trial, baseline):
 
 def validate(model, proposals, manifest, contracts, actions, panels, seed, make_trial, *,
              scene_ids=None, nuisance_states=frozenset(), reuse_views=False,
-             reuse_baseline=False, diagnostics=None):
+             reuse_baseline=False, diagnostics=None, reuse_primitive_search=False):
     policy = manifest["adoption"]
     groups = (validation_groups(model, panels, scene_ids, nuisance_states)
               if scene_ids is not None else None)
@@ -198,6 +199,16 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
     validation = []
     trial_cpu = 0.0
     selected = proposals[:policy["candidates_per_world"]]
+    # The trial view changes only adoption of the selected candidate. Long
+    # sequences never enter the ordinary per-action candidate index.
+    safe_reuse = (
+        reuse_primitive_search and make_trial is candidate_evaluation_view and len(selected) > 1
+        and all(model.unnamed_concept_candidates.get(item.id) is item
+                and item.structural_schema.get("kind") in {"temporal_sequence", "relational_sequence"}
+                for item in selected)
+    )
+    searches = {name: [_PrimitiveSearchMemo() for _ in panels[name]]
+                for name in ("development", "final")} if safe_reuse else {}
     resamples = {} if len(selected) > 1 else None
     baselines = {}
     for proposal in selected:
@@ -207,17 +218,19 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
             probe = make_trial(model, proposal.id)
             trial_cpu += process_time() - start
             view_keys = keys.get(partition)
+            memos = searches.get(partition)
             baseline = baselines.get(partition)
             calls = len(set(view_keys)) if reuse_views else len(panel)
             if baseline is None:
-                baseline = measure(model, contracts, actions, panel, enabled=True, _view_keys=view_keys)
+                baseline = measure(model, contracts, actions, panel, enabled=True, _view_keys=view_keys,
+                                   primitive_searches=memos)
                 if reuse_baseline:
                     baselines[partition] = baseline
                 if diagnostics is not None:
                     diagnostics["planner_calls"] += calls
             if diagnostics is not None:
                 diagnostics["planner_calls"] += calls
-            trial = measure(probe, contracts, actions, panel, enabled=True, _view_keys=view_keys)
+            trial = measure(probe, contracts, actions, panel, enabled=True, _view_keys=view_keys, primitive_searches=memos)
             after, before = trial["correctness"], baseline["correctness"]
             evidence = [case.id for _, case in panel]
             if groups is not None:
@@ -247,6 +260,8 @@ def validate(model, proposals, manifest, contracts, actions, panels, seed, make_
                                    gain=gain, lower=lower, digest=sha256(payload).hexdigest()))
             if proposal.lifecycle_status == "rejected":
                 break
+    if diagnostics is not None:
+        diagnostics["primitive_search_hits"] = sum(memo.hits for panel in searches.values() for memo in panel)
     return validation, trial_cpu
 
 

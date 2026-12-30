@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 from collections.abc import Collection
+from dataclasses import dataclass, field
 
 from risa.core.models import (
     CompositionResult,
@@ -118,6 +119,15 @@ def _counted_transition(state, primitive, states, variables, diagnostics):
     return apply_primitive_transition(state, primitive, states, variables)
 
 
+@dataclass
+class _PrimitiveSearchMemo:
+    """One exact query in one read-only Primitive world during plan trials."""
+
+    result: CompositionResult | None = None
+    work: dict[str, int] = field(default_factory=dict)
+    hits: int = 0
+
+
 def compose_to_effect(
     state: RisaState,
     start_action: str,
@@ -139,6 +149,7 @@ def compose_to_effect(
     use_grounding_index: bool = False,
     *,
     _searched_actions: set[str] | None = None,
+    _primitive_search_memo: _PrimitiveSearchMemo | None = None,
 ) -> CompositionResult:
     """Find a local sequence of adopted transition primitives toward an effect."""
     if search_diagnostics is not None:
@@ -249,6 +260,29 @@ def compose_to_effect(
                     f"target roles are {normalized_roles}."
                 ),
             )
+    # A long-plan trial may still return a plan or abstain above. Only the
+    # ordinary search from this point is shared with other read-only trials.
+    memo = (_primitive_search_memo
+            if search_diagnostics is not None and not use_grounding_index and _searched_actions is None else None)
+    if memo is not None and memo.result is not None:
+        for key, count in memo.work.items():
+            _count_search(search_diagnostics, key, count)
+        memo.hits += 1
+        return memo.result
+    before = dict(search_diagnostics) if memo is not None else None
+    result = _compose_primitive_search(state, action, effect, context, initial_states, initial_variables,
+                                       max_steps, target_roles, actor_roles, actor, target, enable_candidate_concepts,
+                                       search_diagnostics, use_grounding_index, _searched_actions)
+    if memo is not None:
+        memo.result = result
+        memo.work = {key: count - before.get(key, 0) for key, count in search_diagnostics.items()
+                     if count != before.get(key, 0)}
+    return result
+
+
+def _compose_primitive_search(state, action, effect, context, initial_states, initial_variables, max_steps,
+                              target_roles, actor_roles, actor, target, enable_candidate_concepts,
+                              search_diagnostics, use_grounding_index, _searched_actions):
     queue = deque([(action, initial_states, initial_variables, [], [], 1.0, 0)])
     best_depth = {(action, frozenset(initial_states), tuple(sorted(initial_variables.items()))): 0}
 

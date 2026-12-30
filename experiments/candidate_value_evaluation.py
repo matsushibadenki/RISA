@@ -22,7 +22,7 @@ from risa.engine.candidate_discovery import candidate_evaluation_view
 from risa.engine.composer import compose_to_effect
 from risa.engine.graph_builder import ingest_event
 from risa.engine.learner import link_temporal_precedence
-from risa.engine.persistence import load_state, save_state
+from risa.engine.persistence import SnapshotValidationCache, load_state, save_state
 from risa.engine.runtime import train_events
 from risa.engine.state_variables import merge_state_variable_specs
 
@@ -137,14 +137,15 @@ def audit(reader, enabled, state, requests, actions, contracts, ledger):
     }
 
 
-def adopt(state, protocol, panels, actions, contracts, seed, ledger):
+def adopt(state, protocol, panels, actions, contracts, seed, ledger, *, reuse_primitive_search=False):
     proposed = [item for item in chain_proposals(state)
                 if item.lifecycle_status == "proposed"
                 and item.structural_schema["steps"][0]["action"] == actions[0]
                 and contracts[0]["goal"] in item.structural_schema["goal_effects"]]
     diagnostics = {}
     decisions, _ = validate(state, proposed, protocol, contracts, actions, panels, seed,
-                            candidate_evaluation_view, reuse_baseline=True, diagnostics=diagnostics)
+                            candidate_evaluation_view, reuse_baseline=True, diagnostics=diagnostics,
+                            reuse_primitive_search=reuse_primitive_search)
     for partition in sorted({item["partition"] for item in decisions}):
         for variant, case in panels[partition]:
             outcome = replay_valid(contracts[variant], actions, case.query, actions)
@@ -154,11 +155,11 @@ def adopt(state, protocol, panels, actions, contracts, seed, ledger):
                 states, energy, removed, _, _ = outcome
                 expected = dict(states=sorted(states), energy=energy, removed=sorted(removed))
             ledger[case.id] = dict(asdict(case), partition=partition, expected=expected)
-    return decisions, len(proposed), diagnostics["planner_calls"]
+    return decisions, len(proposed), diagnostics["planner_calls"], diagnostics["primitive_search_hits"]
 
 
-def save_snapshot(state, ledger, directory):
-    save_state(state, directory)
+def save_snapshot(state, ledger, directory, *, validation_cache=None):
+    save_state(state, directory, validation_cache=validation_cache)
     if ledger:
         (directory / "validation.json").write_bytes(compact(ledger))
 
@@ -200,7 +201,8 @@ def audit_partitions(stages, prepared):
             previous.update(keys)
 
 
-def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory):
+def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory, *,
+            reuse_primitive_search=False, reuse_save_validation=False):
     enabled = arm == "on"
     learner = RisaState(enable_candidate_discovery=enabled, enable_long_candidate_discovery=enabled,
                         enable_numeric_candidate_links=enabled)
@@ -210,10 +212,11 @@ def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory
     ledger = {}
     output = []
     previous_saved = b""
+    validation_cache = SnapshotValidationCache() if reuse_save_validation else None
     for index, (events, (panels, panel)) in enumerate(zip(stages, prepared, strict=True)):
         cost, validation = {}, []
         training_stages = {}
-        fresh, calls = 0, 0
+        fresh, calls, hits = 0, 0, 0
         if exact is not None or table is not None:
             timed(cost, "ingestion", ingest_table_events, learner, events)
             if exact is not None:
@@ -225,8 +228,9 @@ def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory
         else:
             state = timed(cost, "training", train_events, learner, events, replace(OPTIONS, stage_seconds=training_stages))
             if enabled:
-                validation, fresh, calls = timed(
+                validation, fresh, calls, hits = timed(
                     cost, "validation", adopt, state, protocol, panels, actions, contracts, seed + index, ledger,
+                    reuse_primitive_search=reuse_primitive_search,
                 )
             else:
                 assert not state.unnamed_concept_candidates
@@ -236,7 +240,7 @@ def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory
         observed = audit(read, enabled, state, requests, actions, contracts, ledger)
         execution_off = audit(read, False, state, requests, actions, contracts, ledger) if enabled else None
 
-        timed(cost, "save", save_snapshot, state, ledger, directory)
+        timed(cost, "save", save_snapshot, state, ledger, directory, validation_cache=validation_cache)
         raw = (directory / "state.json").read_bytes()
         label_bytes = (directory / "validation.json").read_bytes() if ledger else b""
         backup = directory / "state.json.bak"
@@ -265,7 +269,8 @@ def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory
             "result_digest": sha256(compact(observed)).hexdigest(), "quality": observed["counts"],
             "work": observed["work"], "false_by_control": observed["false_by_control"],
             "timing": dict(warm=warm, cold=cold, costs=cost, cumulative=dict(elapsed),
-                           discovery_wall=training_stages.get("candidate_discovery", 0.)),
+                           discovery_wall=training_stages.get("candidate_discovery", 0.),
+                           primitive_search_hits=hits),
         }
         if execution_off is not None:
             epoch["execution_off"] = dict(
@@ -276,7 +281,7 @@ def run_arm(arm, protocol, actions, contracts, stages, prepared, seed, directory
     return output
 
 
-def evaluate(protocol, split):
+def evaluate(protocol, split, *, reuse_primitive_search=False, reuse_save_validation=False):
     results = []
     for family, settings in protocol["families"].items():
         assert not set(settings["development_seeds"]) & set(settings["final_seeds"])
@@ -296,7 +301,9 @@ def evaluate(protocol, split):
             arms = {}
             with TemporaryDirectory() as tmp:
                 for arm in ARMS:
-                    arms[arm] = run_arm(arm, protocol, actions, contracts, stages, prepared, seed, Path(tmp) / arm)
+                    arms[arm] = run_arm(arm, protocol, actions, contracts, stages, prepared, seed, Path(tmp) / arm,
+                                        reuse_primitive_search=reuse_primitive_search,
+                                        reuse_save_validation=reuse_save_validation)
             for reference, on in zip(arms["off"], arms["on"], strict=True):
                 assert reference["result_digest"] == on["execution_off"]["result_digest"]
             results.append(dict(world=world, family=family, seed=seed, arms=arms,
@@ -381,6 +388,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--split", choices=("development", "final"), default="development")
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--reuse-primitive-search", action="store_true")
+    parser.add_argument("--reuse-save-validation", action="store_true")
     args = parser.parse_args()
     data = MANIFEST.read_bytes()
     if sha256(data).hexdigest() != FROZEN_SHA256:
@@ -392,6 +401,7 @@ if __name__ == "__main__":
             raise ValueError("complete results, evidence, snapshots or work differ")
         print(json.dumps([summarize(rows, protocol) for rows in (left, right)], indent=2))
     else:
-        rows = evaluate(protocol, args.split)
+        rows = evaluate(protocol, args.split, reuse_primitive_search=args.reuse_primitive_search,
+                        reuse_save_validation=args.reuse_save_validation)
         args.output.write_bytes(compact(rows))
         print(json.dumps(summarize(rows, protocol), indent=2))

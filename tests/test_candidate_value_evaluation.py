@@ -1,6 +1,6 @@
 import json
 
-from experiments.candidate_value_evaluation import MANIFEST, evaluate, summarize
+from experiments.candidate_value_evaluation import MANIFEST, evaluate, fingerprint, summarize
 from risa.core.state import RisaState
 
 
@@ -32,3 +32,17 @@ def test_value_comparison_has_adoption_opportunity_and_exact_roundtrips():
         assert arms["on"][1]["ledger_bytes"] > 0
         assert arms["off"][1]["ledger_bytes"] == 0
         assert all(epoch["quality"]["false_accepts"] == 0 for arm in arms.values() for epoch in arm)
+
+
+def test_verification_search_and_save_reuse_preserve_trials_and_snapshots():
+    manifest = json.loads(MANIFEST.read_bytes())
+    manifest["query_rounds_per_epoch"] = 1
+    manifest["families"] = {"resource_chain": manifest["families"]["resource_chain"]}
+    manifest["families"]["resource_chain"]["development_seeds"] = [31037]
+    reference = evaluate(manifest, "development")
+    reuse = evaluate(manifest, "development", reuse_primitive_search=True, reuse_save_validation=True)
+    assert fingerprint(reference) == fingerprint(reuse)
+    first, second, changed_support = reuse[0]["arms"]["on"]
+    assert first["timing"]["primitive_search_hits"] == 0
+    assert second["timing"]["primitive_search_hits"] > 0
+    assert changed_support["timing"]["primitive_search_hits"] > 0
