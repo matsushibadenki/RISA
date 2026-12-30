@@ -1,0 +1,9 @@
+{
+  "base_protocol_sha256": "e78d719ec5217bc12362bbfd3fef900a69f4b21ab10d8a2409ba3230a5fc478e",
+  "seeds": {"resource_chain": [45121, 45139, 45161, 45181, 45233, 45247],
+            "relational_join": [46103, 46133, 46147, 46187, 46229, 46237]},
+  "scopes": ["north", "south", "west"],
+  "stages": ["initial", "append_west", "shared_revision", "replace_north", "stable"],
+  "hash_seeds": [0, 42],
+  "min_verification_cpu_saving": 0.20
+}
