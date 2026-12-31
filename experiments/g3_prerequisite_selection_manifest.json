@@ -1,0 +1,16 @@
+{
+  "base_sha256": "e78d719ec5217bc12362bbfd3fef900a69f4b21ab10d8a2409ba3230a5fc478e",
+  "correction_sha256": "14dfed234f98ce8f7a08ab2d399f5143792346a382a9112c2005ba9fe11e3422",
+  "seeds": {
+    "resource_chain": [57119, 57131, 57139, 57143, 57149, 57163],
+    "relational_join": [58109, 58129, 58147, 58151, 58153, 58169]
+  },
+  "candidate_count": 3,
+  "optional_candidate_positions": [0, 1, 2, 2, 0, 1],
+  "hidden_optional_positions": [2, 5],
+  "checkpoint_ticks": [0, 2, 3],
+  "verification_pairs_per_signal": 2,
+  "pair_fee_ms": 10,
+  "hash_seeds": [0, 42],
+  "protocol": "Rotate the one optional predicate among three opaque labels. Compare guided one-deletion proposals, matched seeded random proposals, retaining the conjunction, the equally informed incremental factorized table and candidate-off gate control. Confirm the proposed deletion on two new pairs and keep the conjunction on insufficient or adverse evidence. Mask the optional contrast in two worlds per family. Report same-law and changed-law transfer as distinct held-out panels without updating the model. Apply the inherited candidate-value gate to the corrected-world final panel only."
+}
