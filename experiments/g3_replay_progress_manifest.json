@@ -1,0 +1,13 @@
+{
+  "entities": 12,
+  "component_sizes": [1, 3, 12],
+  "straggler_delays": [0, 12],
+  "event_density_percent": [15, 60],
+  "steps": 96,
+  "publication_period": 8,
+  "query_period": 4,
+  "seed": 61991,
+  "timed_rounds": 3,
+  "hash_seeds": [0, 42],
+  "adoption": "Require exact results, evidence revisions and canonical save/reload. A certified position cannot be revised with unseen information. Evaluate publication delays separately from local CPU/wall, and require reproducible cost savings before a general default."
+}

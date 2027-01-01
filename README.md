@@ -171,6 +171,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🟢 [Done] In 12 fixed worlds with competing prerequisites, guided edits solve 208/240 held-out positives, compared with 160/240 for random proposals and 144/240 for keeping the conjunction. The equally informed incremental factorized table solves 224/240 at lower total cost. Guided candidates pass neither the G3.4 quality nor cost threshold. Applying the guided correction to a different transition law produces 32 false accepts. / 前提候補が競合する固定12 worldで、対照観測による訂正は留出正例208/240件、無作為な提案は160/240件、規則を維持する方式は144/240件でした。同じ根拠を使う差分因子化表は224/240件をより低い総費用で解きました。候補ありの方式はG3.4の品質・費用基準ともに未達で、異なる遷移規則への移植では32件を誤受理しました。 / 在前提竞争的12个固定世界中，对照观测指导的更正解出208/240个留出正例，随机提案160/240，保留原规则144/240。使用相同证据的增量因子表以更低总成本解出224/240。启用候选的方案未达到G3.4质量和成本门槛，迁移至不同转移规律时出现32次误接受。 [Results / 比較結果 / 对照结果](docs/G3.4-Prerequisite-Selection.md)
 
+🟢 [Done] In a 12-case shared-resource replay pilot, producer progress scoped to each resource component cuts simulated mean wait from 14 to 3–5 ticks under sparse dependencies. Full replay agrees on confirmed states, evidence and revisions. The serial pilot shows no consistent CPU savings. / 共有資源再生の固定12条件で、依存先ごとの進捗通知により、依存が疎な場合のシミュレーション上の平均待ちが14から3〜5時刻に短縮しました。確定状態・根拠・版は全再生と一致し、逐次実験でのCPU削減は一貫しませんでした。 / 在共享资源重放的12种固定条件下，按依赖分量发布进度，使依赖稀疏时的平均模拟等待从14降至3–5个时刻。确认状态、证据和版本与全量重放一致，串行实验中的CPU降幅不稳定。 [Results / 比較結果 / 对照结果](docs/G3.4-Replay-Progress.md)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works
