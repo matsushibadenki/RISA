@@ -173,6 +173,8 @@ G3.2 development controls now separate candidate lifecycle, unseen-context trans
 
 🟢 [Done] In a 12-case shared-resource replay pilot, producer progress scoped to each resource component cuts simulated mean wait from 14 to 3–5 ticks under sparse dependencies. Full replay agrees on confirmed states, evidence and revisions. The serial pilot shows no consistent CPU savings. / 共有資源再生の固定12条件で、依存先ごとの進捗通知により、依存が疎な場合のシミュレーション上の平均待ちが14から3〜5時刻に短縮しました。確定状態・根拠・版は全再生と一致し、逐次実験でのCPU削減は一貫しませんでした。 / 在共享资源重放的12种固定条件下，按依赖分量发布进度，使依赖稀疏时的平均模拟等待从14降至3–5个时刻。确认状态、证据和版本与全量重放一致，串行实验中的CPU降幅不稳定。 [Results / 比較結果 / 对照结果](docs/G3.4-Replay-Progress.md)
 
+🟢 [Done] In 18 fixed worlds, selecting observations by disagreement between learned predictions verifies delayed corrections at tick 3 instead of 5. In the delayed profile false accepts fall from 24 when waiting and 12 in fixed order to zero. All arms have zero false withdrawals. Guided review temporarily holds 18 valid queries under noise. Results and proof versions match after cold restore. / 固定18 worldで、学習済み予測の食い違いから観測を選び、遅延反例時の訂正確定を時点5から3に早めました。誤受理は反例待ち24件・固定順12件からゼロになりました。全方式の誤撤回はゼロで、予測差方式は誤報条件で正例18件を一時保留しました。冷復元後の結果と根拠版は一致しました。 / 在固定18个世界中，按已学习预测的分歧选择观测，将延迟反例的更正确认由时点5提前至3。误接受从等待24次、固定12次降为零。各方案错误撤回均为零，噪声条件下分歧方案暂缓18个有效查询。冷恢复后结果和证据版本一致。 [Results / 比較結果 / 对照结果](docs/G3.4-Active-Refutation.md)
+
 [Early transfer / 初期転移 / 早期迁移](docs/G3.4-Early-Transfer-2026-12-06.md) · [Primitive validation / 遷移検証 / 转换验证](docs/G3.4-Primitive-Signal-2026-12-08.md) · [Balanced transfer / 均等提示での転移 / 均衡迁移](docs/G3.4-Balanced-Transfer-2026-12-05.md) · [ROADMAP / ロードマップ / 路线图](docs/ROADMAP.md)
 
 ## How RISA works

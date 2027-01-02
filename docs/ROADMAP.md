@@ -162,7 +162,9 @@ Keep discovery opt-in. With sparse competing signatures it halves search CPU ver
 
 ### Active refutation before correction / 訂正前の能動的な反証探索 / 更正前的主动反证搜索
 
-🔴 [Later] Extend G3.4's targeted observation and versioned confirmation experiments. Test whether a planner can flag an entrenched rule using other learned transitions before receiving a direct counterexample, then use an independent observation to decide whether and where to revise it. Keep candidate predictions and confirmed revisions distinct. / G3.4の追加観測選択と版付き再確認を拡張します。直接の反例が届く前に、別の学習済み遷移から既存規則の疑いを検出できるか測ります。その後、独立した観測で訂正の要否と適用範囲を判定し、対案の予測と確定した訂正を区別します。 / 扩展G3.4的定向观测与版本化独立复验。检验收到直接反例前，规划器能否利用其他已学习的转移发现既有规则的疑点，再用独立观测决定是否更正及更正范围。区分备选预测与已确认更正。
+🟢 [Done] [Active refutation pilot / 反証探索pilot / 主动反证试验](G3.4-Active-Refutation.md). Across 18 frozen worlds, selecting checks by prediction disagreement moves detection from tick 5 to 1 and verified correction from 5 to 3 in the delayed profile. False accepts fall from 24 waiting and 12 in fixed order to zero. All arms have zero false withdrawals. Under isolated noise, guided checks hold 18 valid queries. Exact results and evidence versions survive cold restore. / 固定18 worldで、遅延反例に対する予測差方式は反例待ちと比べ、検出を時点5から1、確定を5から3に早めました。誤受理は反例待ち24件・固定順12件からゼロになりました。全方式の誤撤回はゼロで、単発誤報時の予測差方式は正例18件を保留しました。完全結果と根拠版は冷復元後も一致しました。 / 固定18个世界中，分歧选择使延迟反例的检测由时点5提前至1，确认更正由5提前至3。误接受从等待24次、固定12次降为零。各方案错误撤回均为零，单次噪声条件下分歧方案暂缓18个有效查询。冷恢复后完整结果和证据版本一致。
+
+🟠 [Next] Extend the existing source-dependency comparison by skipping observations known to repeat a shared origin. Compare holding after one report with immediately requesting independent confirmation under the same safety gate. Measure temporary holds and time to recovery when source metadata arrives late or is incomplete. / 同じ由来だと分かっている再報告を観測候補から外す方式を、由来の依存関係の比較に加えます。単一報告からの保留と、直ちに独立確認を取る方式を同じ安全基準で比較し、由来情報が遅れる・欠ける場合の一時保留と回復までの時間を測ります。 / 在来源依赖对照中加入跳过已知同源重复观测的方案。在相同安全门槛下比较单条报告后暂缓及立即独立核验，衡量来源信息延迟或不完整时的临时暂缓及恢复时间。
 
 | Test / 検証 / 验证 | English | 日本語 | 简体中文 |
 | --- | --- | --- | --- |

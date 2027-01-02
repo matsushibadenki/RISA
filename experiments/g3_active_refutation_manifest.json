@@ -1,0 +1,22 @@
+{
+  "seeds": {
+    "delayed": [61231, 61253, 61261, 61283, 61331, 61333],
+    "compensating": [62129, 62131, 62137, 62141, 62143, 62171],
+    "noisy": [63211, 63241, 63247, 63277, 63281, 63299]
+  },
+  "final_tick": 8,
+  "passive_tick": 5,
+  "fixed_ambient_ticks": [1, 2],
+  "shared_source_ticks": [1, 2],
+  "review_budget_pairs": 4,
+  "pairs_per_tick": 1,
+  "minimum_independent_pairs": 2,
+  "pair_fee_ms": 10,
+  "hash_seeds": [0, 42],
+  "pilot_gate": {
+    "minimum_tick_gain_over_reactive": 1,
+    "max_false_withdrawals": 0,
+    "max_valid_holds_from_noise_per_world": 3,
+    "require_same_final_quality": true
+  }
+}
